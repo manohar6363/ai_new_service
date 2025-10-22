@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ride Tracking - Uber Clone</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'styles.css' %}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        #map { height: 400px; width: 100%; }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="container">
+            <h1 class="navbar-title">Uber Clone 🚗</h1>
+            <nav>
+                <a href="/logout/">Logout</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="hero">
+        <div class="container">
+            <h2>Ride Tracking</h2>
+            <p>Ride ID: {{ ride.id }}</p>
+            <p>Status: {{ ride.get_status_display }}</p>
+            <p>Passenger: {{ ride.passenger.name }}</p>
+            {% if ride.driver %}
+                <p>Driver: {{ ride.driver.name }}</p>
+            {% endif %}
+
+            <!-- Store ride and driver data in data attributes -->
+            <div id="map"
+                 data-pickup-lat="{{ ride.pickup_lat }}"
+                 data-pickup-lng="{{ ride.pickup_lng }}"
+                 data-drop-lat="{{ ride.drop_lat }}"
+                 data-drop-lng="{{ ride.drop_lng }}"
+                 {% if ride.driver %}
+                 data-driver-lat="{{ ride.driver.current_lat|default_if_none:ride.pickup_lat }}"
+                 data-driver-lng="{{ ride.driver.current_lng|default_if_none:ride.pickup_lng }}"
+                 {% endif %}
+            ></div>
+
+            <div id="status-message"></div>
+        </div>
+    </main>
+
+    <script>
+        // Initialize map and markers
+        let map;
+        let pickupMarker, dropMarker, driverMarker;
+
+        const mapDiv = document.getElementById('map');
+
+        const pickupLat = parseFloat(mapDiv.dataset.pickupLat);
+        const pickupLng = parseFloat(mapDiv.dataset.pickupLng);
+        const dropLat = parseFloat(mapDiv.dataset.dropLat);
+        const dropLng = parseFloat(mapDiv.dataset.dropLng);
+
+        let driverLat = mapDiv.dataset.driverLat ? parseFloat(mapDiv.dataset.driverLat) : null;
+        let driverLng = mapDiv.dataset.driverLng ? parseFloat(mapDiv.dataset.driverLng) : null;
+
+        function initMap() {
+            map = L.map('map').setView([pickupLat, pickupLng], 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(map);
+
+            pickupMarker = L.marker([pickupLat, pickupLng]).addTo(map)
+                .bindPopup('Pickup location').openPopup();
+
+            dropMarker = L.marker([dropLat, dropLng]).addTo(map)
+                .bindPopup('Drop location').openPopup();
+
+            if (driverLat !== null && driverLng !== null) {
+                driverMarker = L.marker([driverLat, driverLng]).addTo(map)
+                    .bindPopup('Driver location').openPopup();
+            }
+        }
+
+        function updateCoordinates() {
+            fetch(`/api/ride_coordinates/{{ ride.id }}/`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.passenger_lat && data.passenger_lng) {
+                        if (pickupMarker) {
+                            pickupMarker.setLatLng([data.passenger_lat, data.passenger_lng]);
+                        }
+                    }
+                    if (data.driver_lat && data.driver_lng && driverMarker) {
+                        driverMarker.setLatLng([data.driver_lat, data.driver_lng]);
+                    }
+                });
+        }
+
+        function updateStatus() {
+            fetch('/api/my_ride_status/')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.ride) {
+                        document.getElementById('status-message').innerText = `Status: ${data.ride.status}`;
+                    }
+                });
+        }
+
+        initMap();
+        setInterval(updateCoordinates, 2000); // Update coordinates every 2 seconds
+        setInterval(updateStatus, 2000); // Update status every 2 seconds
+    </script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver Dashboard - Uber Clone</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'styles.css' %}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Added for Leaflet Routing Machine -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+    <style>
+        #map { height: 400px; width: 100%; margin-bottom: 20px; }
+        #ride-requests div { margin-bottom: 10px; padding: 5px; border-bottom: 1px solid #ddd; }
+        button { padding: 5px 10px; cursor: pointer; border: none; background-color: #007bff; color: white; border-radius: 4px; }
+        button:hover { background-color: #0056b3; }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="container">
+            <h1 class="navbar-title">Uber Clone 🚗</h1>
+            <nav>
+                <a href="/logout/">Logout</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="hero">
+        <div class="container">
+            <h2>Welcome, {{ user.name }} (Driver)</h2>
+            <p>Your live location is being tracked and updated.</p>
+
+            <div id="map"></div>
+
+            <div id="ride-requests" style="border: 1px solid #ccc; padding: 10px;">
+                <h3>Nearby Ride Requests</h3>
+                <div id="requests-list"><p>Loading nearby requests...</p></div>
+            </div>
+
+            {% if messages %}
+                <ul class="messages">
+                    {% for message in messages %}
+                        <li{% if message.tags %} class="{{ message.tags }}"{% endif %}>{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    </main>
+
+    <script>
+        let map;
+        let marker;
+        // Added global variables for route drawing
+        let routingControl = null;
+        let pickupLat = null;
+        let pickupLng = null;
+
+        // Initialize map
+        function initMap(lat, lng) {
+            map = L.map('map').setView([lat, lng], 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(map);
+
+            marker = L.marker([lat, lng]).addTo(map)
+                .bindPopup('Your current location').openPopup();
+        }
+
+        // Update driver location and fetch nearby requests
+        function updateLocation() {
+            if (!navigator.geolocation) return;
+
+            navigator.geolocation.getCurrentPosition(position => {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+
+                if (marker) marker.setLatLng([lat, lng]);
+                else initMap(lat, lng);
+
+                // Send updated location to server
+                fetch('/api/update_driver_location/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: `lat=${lat}&lng=${lng}`
+                });
+
+                // Fetch nearby ride requests
+                fetch(`/api/nearby_requests/?lat=${lat}&lng=${lng}`)
+                    .then(res => res.json())
+                    .then(data => displayRequests(data.requests))
+                    .catch(err => console.error('Fetch requests error:', err));
+
+                // Added: Update route if active
+                if (routingControl && pickupLat && pickupLng) {
+                    drawRoute(); // Refresh route with new driver position
+                }
+            });
+        }
+
+        // Display nearby ride requests dynamically
+        function displayRequests(requests) {
+            const list = document.getElementById('requests-list');
+            list.innerHTML = '';
+
+            if (!requests || requests.length === 0) {
+                list.innerHTML = '<p>No nearby requests.</p>';
+                return;
+            }
+
+            requests.forEach(req => {
+                const div = document.createElement('div');
+                div.innerHTML = `
+                    <p><strong>Passenger:</strong> ${req.passenger_name}</p>
+                    <p><strong>Distance:</strong> ${req.distance} km</p>
+                    <button onclick="acceptRide(${req.id})">Accept Ride</button>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        // Accept ride using dynamic JS URL
+        function acceptRide(requestId) {
+            fetch(`/api/accept_ride/${requestId}/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    // Added: Store pickup coordinates and draw route instead of redirecting
+                    pickupLat = data.pickup_lat;
+                    pickupLng = data.pickup_lng;
+                    drawRoute();
+                    alert('Ride accepted! Route to pickup location is now displayed on the map.');
+                } else {
+                    alert('Error accepting ride: ' + data.error);
+                }
+            })
+            .catch(err => {
+                console.error('Accept ride error:', err);
+                alert('Error accepting ride. Please try again.');
+            });
+        }
+
+        // Added: Function to draw route using Leaflet Routing Machine
+        function drawRoute() {
+            if (!pickupLat || !pickupLng) {
+                alert('Pickup coordinates not available.');
+                return;
+            }
+
+            // Remove existing route if any
+            if (routingControl) {
+                map.removeControl(routingControl);
+            }
+
+            // Get current driver position
+            navigator.geolocation.getCurrentPosition(position => {
+                const driverLat = position.coords.latitude;
+                const driverLng = position.coords.longitude;
+
+                // Create routing control with blue polyline
+                routingControl = L.Routing.control({
+                    waypoints: [
+                        L.latLng(driverLat, driverLng),
+                        L.latLng(pickupLat, pickupLng)
+                    ],
+                    routeWhileDragging: false,
+                    createMarker: function() { return null; }, // No markers
+                    lineOptions: {
+                        styles: [{ color: 'blue', weight: 6, opacity: 0.8 }] // Blue polyline
+                    },
+                    addWaypoints: false,
+                    draggableWaypoints: false
+                }).addTo(map);
+            }, () => {
+                alert('Unable to retrieve current location for routing.');
+            });
+        }
+
+        // Start geolocation tracking
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(position => {
+                initMap(position.coords.latitude, position.coords.longitude);
+                setInterval(updateLocation, 3000);
+            }, () => {
+                alert('Unable to retrieve your location.');
+                initMap(51.505, -0.09);
+            });
+        } else {
+            alert('Geolocation not supported.');
+            initMap(51.505, -0.09);
+        }
+    </script>
+</body>
+</html>

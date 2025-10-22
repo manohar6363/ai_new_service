@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uber Clone</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'styles.css' %}">
+</head>
+<body>
+    <header class="navbar">
+        <div class="container">
+            <h1 class="navbar-title">Uber Clone 🚗</h1>
+            <nav>
+                <a href="/register_passenger/">Register as Passenger</a>
+                <a href="/register_driver/">Register as Driver</a>
+                <a href="/login/">Login</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="hero">
+        <div class="container">
+            <h2>Welcome to Uber Clone 🚗</h2>
+            <p>Book rides easily and track drivers in real-time.</p>
+            <div class="buttons">
+                <a href="/register_passenger/" class="btn btn-primary">Register as Passenger</a>
+                <a href="/register_driver/" class="btn btn-secondary">Register as Driver</a>
+                <a href="/login/" class="btn btn-outline">Login</a>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

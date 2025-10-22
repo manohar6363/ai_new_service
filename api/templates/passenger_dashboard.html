@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Passenger Dashboard - Uber Clone</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'styles.css' %}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        #map { height: 400px; width: 100%; }
+        .form-group { margin: 10px 0; }
+        button { padding: 10px 20px; background-color: #007bff; color: white; border: none; cursor: pointer; }
+        button:hover { background-color: #0056b3; }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="container">
+            <h1 class="navbar-title">Uber Clone 🚗</h1>
+            <nav>
+                <a href="/logout/">Logout</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="hero">
+        <div class="container">
+            <h2>Welcome, {{ user.name }} (Passenger)</h2>
+            <p>Select your pickup and drop locations on the map.</p>
+            <div id="map"></div>
+            <form method="post" action="{% url 'book_ride' %}">
+                {% csrf_token %}
+                <input type="hidden" id="pickup_lat" name="pickup_lat">
+                <input type="hidden" id="pickup_lng" name="pickup_lng">
+                <input type="hidden" id="drop_lat" name="drop_lat">
+                <input type="hidden" id="drop_lng" name="drop_lng">
+                <button type="submit">Book Ride</button>
+            </form>
+            {% if messages %}
+                <ul class="messages">
+                    {% for message in messages %}
+                        <li{% if message.tags %} class="{{ message.tags }}"{% endif %}>{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            <div id="ride-status" style="margin-top: 20px; border: 1px solid #ccc; padding: 10px;">
+                <h3>Your Ride Status</h3>
+                <div id="status-message"></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let map;
+        let currentMarker;
+        let pickupMarker;
+        let dropMarker;
+
+        function initMap(lat, lng) {
+            map = L.map('map').setView([lat, lng], 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(map);
+
+            currentMarker = L.marker([lat, lng], {color: 'blue'}).addTo(map)
+                .bindPopup('Your current location').openPopup();
+
+            map.on('click', function(e) {
+                if (!pickupMarker) {
+                    pickupMarker = L.marker(e.latlng).addTo(map).bindPopup('Pickup location').openPopup();
+                    document.getElementById('pickup_lat').value = e.latlng.lat;
+                    document.getElementById('pickup_lng').value = e.latlng.lng;
+                } else if (!dropMarker) {
+                    dropMarker = L.marker(e.latlng).addTo(map).bindPopup('Drop location').openPopup();
+                    document.getElementById('drop_lat').value = e.latlng.lat;
+                    document.getElementById('drop_lng').value = e.latlng.lng;
+                }
+            });
+        }
+
+        function checkRideStatus() {
+            fetch('/api/my_ride_status/')
+                .then(response => response.json())
+                .then(data => {
+                    const statusDiv = document.getElementById('status-message');
+                    if (data.ride) {
+                        statusDiv.innerHTML = `<p>Ride Status: ${data.ride.status}</p>`;
+                        if (data.ride.status === 'accepted') {
+                            // Build ride tracking URL fully in JS to avoid NoReverseMatch
+                            statusDiv.innerHTML += `<p>Your ride was accepted! <a href="/ride_tracking/${data.ride.id}/">Track Ride</a></p>`;
+                        }
+                    } else {
+                        statusDiv.innerHTML = '<p>No active ride.</p>';
+                    }
+                });
+        }
+
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(function(position) {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+                initMap(lat, lng);
+                setInterval(checkRideStatus, 2000); // Check every 2 seconds
+            }, function() {
+                alert('Unable to retrieve your location');
+                initMap(51.505, -0.09); // Default location
+            });
+        } else {
+            alert('Geolocation is not supported by this browser');
+            initMap(51.505, -0.09);
+        }
+    </script>
+</body>
+</html>
