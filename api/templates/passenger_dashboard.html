@@ -8,6 +8,9 @@
     <link rel="stylesheet" href="{% static 'styles.css' %}">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Added for Leaflet Routing Machine -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
     <style>
         #map { height: 400px; width: 100%; }
         .form-group { margin: 10px 0; }
@@ -57,6 +60,11 @@
         let currentMarker;
         let pickupMarker;
         let dropMarker;
+        // Added global variables for live driver tracking
+        let driverMarker = null;
+        let passengerPickupMarker = null;
+        let routingControl = null;
+        let currentRideId = null;
 
         function initMap(lat, lng) {
             map = L.map('map').setView([lat, lng], 13);
@@ -88,13 +96,100 @@
                     if (data.ride) {
                         statusDiv.innerHTML = `<p>Ride Status: ${data.ride.status}</p>`;
                         if (data.ride.status === 'accepted') {
-                            // Build ride tracking URL fully in JS to avoid NoReverseMatch
-                            statusDiv.innerHTML += `<p>Your ride was accepted! <a href="/ride_tracking/${data.ride.id}/">Track Ride</a></p>`;
+                            // Added: If ride is accepted, start live tracking
+                            if (!currentRideId) {
+                                currentRideId = data.ride.id;
+                                statusDiv.innerHTML += `<p>Your driver is on the way!</p>`;
+                                // Build ride tracking URL fully in JS to avoid NoReverseMatch
+                                statusDiv.innerHTML += `<p><a href="/ride_tracking/${data.ride.id}/">Track Ride</a></p>`;
+                                // Start fetching driver location
+                                fetchDriverLocation();
+                            }
                         }
                     } else {
                         statusDiv.innerHTML = '<p>No active ride.</p>';
+                        // Added: Clear markers and route if no ride
+                        clearLiveTracking();
                     }
                 });
+        }
+
+        // Added: Function to fetch and update driver location
+        function fetchDriverLocation() {
+            if (!currentRideId) return;
+
+            fetch(`/api/ride_coordinates/${currentRideId}/`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.driver_lat && data.driver_lng && data.passenger_lat && data.passenger_lng) {
+                        updateDriverMarker(data.driver_lat, data.driver_lng, data.passenger_lat, data.passenger_lng);
+                    }
+                })
+                .catch(err => console.error('Fetch driver location error:', err));
+        }
+
+        // Added: Function to update driver marker and draw route
+        function updateDriverMarker(driverLat, driverLng, pickupLat, pickupLng) {
+            // Create or update driver marker
+            if (!driverMarker) {
+                driverMarker = L.marker([driverLat, driverLng], {color: 'green'}).addTo(map)
+                    .bindPopup('Driver location').openPopup();
+            } else {
+                driverMarker.setLatLng([driverLat, driverLng]);
+            }
+
+            // Create pickup marker if not exists
+            if (!passengerPickupMarker) {
+                passengerPickupMarker = L.marker([pickupLat, pickupLng], {color: 'blue'}).addTo(map)
+                    .bindPopup('Your pickup location').openPopup();
+            }
+
+            // Draw route from driver to pickup
+            drawRoute(driverLat, driverLng, pickupLat, pickupLng);
+
+            // Auto-zoom to fit both markers
+            const group = new L.featureGroup([driverMarker, passengerPickupMarker]);
+            map.fitBounds(group.getBounds().pad(0.1));
+        }
+
+        // Added: Function to draw route using Leaflet Routing Machine
+        function drawRoute(driverLat, driverLng, pickupLat, pickupLng) {
+            // Remove existing route if any
+            if (routingControl) {
+                map.removeControl(routingControl);
+            }
+
+            // Create routing control with green polyline
+            routingControl = L.Routing.control({
+                waypoints: [
+                    L.latLng(driverLat, driverLng),
+                    L.latLng(pickupLat, pickupLng)
+                ],
+                routeWhileDragging: false,
+                createMarker: function() { return null; }, // No markers
+                lineOptions: {
+                    styles: [{ color: 'green', weight: 6, opacity: 0.8 }] // Green polyline for passenger view
+                },
+                addWaypoints: false,
+                draggableWaypoints: false
+            }).addTo(map);
+        }
+
+        // Added: Function to clear live tracking elements
+        function clearLiveTracking() {
+            if (driverMarker) {
+                map.removeLayer(driverMarker);
+                driverMarker = null;
+            }
+            if (passengerPickupMarker) {
+                map.removeLayer(passengerPickupMarker);
+                passengerPickupMarker = null;
+            }
+            if (routingControl) {
+                map.removeControl(routingControl);
+                routingControl = null;
+            }
+            currentRideId = null;
         }
 
         if (navigator.geolocation) {
@@ -102,7 +197,9 @@
                 const lat = position.coords.latitude;
                 const lng = position.coords.longitude;
                 initMap(lat, lng);
-                setInterval(checkRideStatus, 2000); // Check every 2 seconds
+                setInterval(checkRideStatus, 4000); // Check every 4 seconds
+                // Added: Also poll for driver location every 4 seconds if ride is active
+                setInterval(fetchDriverLocation, 4000);
             }, function() {
                 alert('Unable to retrieve your location');
                 initMap(51.505, -0.09); // Default location
