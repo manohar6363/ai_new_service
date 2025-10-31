@@ -117,6 +117,14 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 
+# Email configuration
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = 'sykoreddy@gmail.com'  # Replace with your email
+EMAIL_HOST_PASSWORD = 'sffimailfdixkfjf'  # Replace with your app password
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 

@@ -1,9 +1,13 @@
-# TODO: Add Voice Confirmation Flow to Passenger Dashboard
+# TODO: Add Email OTP Verification to Django Ola Clone
 
-- [x] Modify handleVoiceInput to trigger speech synthesis after parsing locations
-- [x] Add speech synthesis function to read out pickup and drop summary
-- [x] Add confirmation speech recognition after summary
-- [x] Implement auto-submission of booking form on confirmation
-- [x] Add success/failure speech responses based on booking outcome
-- [x] Handle edge cases (no response, errors)
-- [x] Test voice confirmation flow and verify existing functionality remains intact
+## Tasks
+- [x] Update UserProfile model in api/models.py: Add otp and is_verified fields
+- [x] Run makemigrations and migrate for model changes
+- [x] Configure email settings in uber_clone_project/settings.py
+- [x] Update register_passenger_view in api/views.py: Generate OTP, send email, save OTP, redirect to verify_otp
+- [x] Update register_driver_view in api/views.py: Same as passenger
+- [x] Create verify_otp_view in api/views.py: Handle OTP verification
+- [x] Create verify_otp.html template
+- [x] Update login_view in api/views.py: Check is_verified before login
+- [x] Add verify_otp URL in api/urls.py
+- [ ] Test the full flow: Register -> OTP email -> Verify -> Login

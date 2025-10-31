@@ -19,4 +19,5 @@ urlpatterns = [
     path('api/ride_status/<int:ride_id>/', views.ride_status, name='ride_status'),
     path('api/cancel_ride/<int:ride_id>/', views.cancel_ride, name='cancel_ride'),
     path('driver/summary/', views.driver_ride_summary_view, name='driver_ride_summary'),
+    path('verify_otp/<str:email>/', views.verify_otp_view, name='verify_otp'),
 ]

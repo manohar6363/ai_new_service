@@ -6,6 +6,8 @@ import math
 import logging
 from django.utils import timezone
 from datetime import timedelta
+import random
+from django.core.mail import send_mail
 
 def home_view(request):
     return render(request, 'home.html')
@@ -21,9 +23,16 @@ def register_driver_view(request):
         if UserProfile.objects.filter(email=email).exists():
             messages.error(request, 'Email already exists.')
             return render(request, 'register_driver.html')
-        UserProfile.objects.create(name=name, email=email, password=password, user_type='driver')
-        messages.success(request, 'Registration successful. Please login.')
-        return redirect('login')
+        otp = str(random.randint(100000, 999999))
+        user = UserProfile.objects.create(name=name, email=email, password=password, user_type='driver', otp=otp)
+        send_mail(
+            'Your Verification Code',
+            f'Your OTP for AI Powered Car Services is {otp}',
+            'yourapp@gmail.com',
+            [email],
+        )
+        messages.success(request, 'We sent a verification code to your email.')
+        return redirect('verify_otp', email=email)
     return render(request, 'register_driver.html')
 
 def register_passenger_view(request):
@@ -37,9 +46,16 @@ def register_passenger_view(request):
         if UserProfile.objects.filter(email=email).exists():
             messages.error(request, 'Email already exists.')
             return render(request, 'register_passenger.html')
-        UserProfile.objects.create(name=name, email=email, password=password, user_type='passenger')
-        messages.success(request, 'Registration successful. Please login.')
-        return redirect('login')
+        otp = str(random.randint(100000, 999999))
+        user = UserProfile.objects.create(name=name, email=email, password=password, user_type='passenger', otp=otp)
+        send_mail(
+            'Your Verification Code',
+            f'Your OTP for AI Powered Car Services is {otp}',
+            'yourapp@gmail.com',
+            [email],
+        )
+        messages.success(request, 'We sent a verification code to your email.')
+        return redirect('verify_otp', email=email)
     return render(request, 'register_passenger.html')
 
 def login_view(request):
@@ -51,6 +67,9 @@ def login_view(request):
             return render(request, 'login.html')
         try:
             user = UserProfile.objects.get(email=email, password=password)
+            if not user.is_verified:
+                messages.warning(request, 'Please verify your email before logging in.')
+                return redirect('verify_otp', email=email)
             request.session['user_id'] = user.id
             if user.user_type == 'driver':
                 return redirect('driver_dashboard')
@@ -79,6 +98,20 @@ def driver_dashboard_view(request):
         return render(request, 'driver_dashboard.html', {'user': user})
     except UserProfile.DoesNotExist:
         return redirect('login')
+
+def verify_otp_view(request, email):
+    user = UserProfile.objects.get(email=email)
+    if request.method == 'POST':
+        entered_otp = request.POST.get('otp')
+        if user.otp == entered_otp:
+            user.is_verified = True
+            user.otp = None
+            user.save()
+            messages.success(request, 'Email verified successfully! You can now log in.')
+            return redirect('login')
+        else:
+            messages.error(request, 'Invalid OTP. Try again.')
+    return render(request, 'verify_otp.html', {'email': email})
 
 def logout_view(request):
     request.session.flush()
