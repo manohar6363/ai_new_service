@@ -22,6 +22,8 @@ class RideRequest(models.Model):
         ('pending', 'Pending'),
         ('accepted', 'Accepted'),
         ('completed', 'Completed'),
+        ('cancelled', 'Cancelled'),
+        ('archived', 'Archived'),
     ]
 
     passenger = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='ride_requests')

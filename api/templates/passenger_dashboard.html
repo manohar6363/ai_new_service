@@ -39,6 +39,14 @@
                 <input type="hidden" id="pickup_lng" name="pickup_lng">
                 <input type="hidden" id="drop_lat" name="drop_lat">
                 <input type="hidden" id="drop_lng" name="drop_lng">
+                <div class="form-group">
+                    <label for="pickup_address">Pickup Address:</label>
+                    <input type="text" id="pickup_address" name="pickup_address" readonly placeholder="Click on map for pickup">
+                </div>
+                <div class="form-group">
+                    <label for="drop_address">Drop Address:</label>
+                    <input type="text" id="drop_address" name="drop_address" readonly placeholder="Click on map for drop">
+                </div>
                 <button type="submit">Book Ride</button>
             </form>
             {% if messages %}
@@ -80,10 +88,24 @@
                     pickupMarker = L.marker(e.latlng).addTo(map).bindPopup('Pickup location').openPopup();
                     document.getElementById('pickup_lat').value = e.latlng.lat;
                     document.getElementById('pickup_lng').value = e.latlng.lng;
+                    fetchAddress(e.latlng.lat, e.latlng.lng, 'pickup');
                 } else if (!dropMarker) {
                     dropMarker = L.marker(e.latlng).addTo(map).bindPopup('Drop location').openPopup();
                     document.getElementById('drop_lat').value = e.latlng.lat;
                     document.getElementById('drop_lng').value = e.latlng.lng;
+                    fetchAddress(e.latlng.lat, e.latlng.lng, 'drop');
+                } else {
+                    // If both markers exist, update the pickup marker and address
+                    pickupMarker.setLatLng(e.latlng);
+                    document.getElementById('pickup_lat').value = e.latlng.lat;
+                    document.getElementById('pickup_lng').value = e.latlng.lng;
+                    fetchAddress(e.latlng.lat, e.latlng.lng, 'pickup');
+                    // Remove drop marker to allow re-selection
+                    map.removeLayer(dropMarker);
+                    dropMarker = null;
+                    document.getElementById('drop_lat').value = '';
+                    document.getElementById('drop_lng').value = '';
+                    document.getElementById('drop_address').value = '';
                 }
             });
         }
@@ -105,10 +127,14 @@
                                 // Start fetching driver location
                                 fetchDriverLocation();
                             }
+                        } else if (data.ride.status === 'cancelled') {
+                            // Handle ride cancellation: reset UI immediately without reload
+                            statusDiv.innerHTML = '<p>Ride cancelled. Please book a new ride.</p>';
+                            clearLiveTracking();
                         }
                     } else {
                         statusDiv.innerHTML = '<p>No active ride.</p>';
-                        // Added: Clear markers and route if no ride
+                        // Clear markers and route if no ride
                         clearLiveTracking();
                     }
                 });
@@ -190,6 +216,26 @@
                 routingControl = null;
             }
             currentRideId = null;
+        }
+
+        // Function to fetch address using Nominatim reverse geocoding
+        function fetchAddress(lat, lng, type) {
+            const addressField = document.getElementById(`${type}_address`);
+            addressField.value = 'Fetching address...';
+
+            fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data && data.display_name) {
+                        addressField.value = data.display_name;
+                    } else {
+                        addressField.value = 'Address not found';
+                    }
+                })
+                .catch(err => {
+                    console.error('Reverse geocoding error:', err);
+                    addressField.value = 'Error fetching address';
+                });
         }
 
         if (navigator.geolocation) {

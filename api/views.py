@@ -4,6 +4,8 @@ from django.http import JsonResponse
 from .models import UserProfile, RideRequest
 import math
 import logging
+from django.utils import timezone
+from datetime import timedelta
 
 def home_view(request):
     return render(request, 'home.html')
@@ -213,13 +215,26 @@ def my_ride_status_view(request):
     try:
         user = UserProfile.objects.get(id=user_id)
         if user.user_type == 'passenger':
-            ride = RideRequest.objects.filter(passenger=user, status__in=['pending', 'accepted']).first()
+            # Archive old cancelled or completed rides older than 5 minutes
+            five_minutes_ago = timezone.now() - timedelta(minutes=5)
+            RideRequest.objects.filter(
+                passenger=user,
+                status__in=['cancelled', 'completed'],
+                created_at__lt=five_minutes_ago
+            ).update(status='archived')
+
+            # Get the most recent ride
+            ride = RideRequest.objects.filter(passenger=user).exclude(status='archived').order_by('-id').first()
+            if ride and ride.status in ['pending', 'accepted']:
+                return JsonResponse({'ride': {'id': ride.id, 'status': ride.status}})
+            else:
+                return JsonResponse({'ride': None})
         else:
             ride = RideRequest.objects.filter(driver=user, status__in=['accepted']).first()
-        if ride:
-            return JsonResponse({'ride': {'id': ride.id, 'status': ride.status}})
-        else:
-            return JsonResponse({'ride': None})
+            if ride:
+                return JsonResponse({'ride': {'id': ride.id, 'status': ride.status}})
+            else:
+                return JsonResponse({'ride': None})
     except UserProfile.DoesNotExist:
         return JsonResponse({'error': 'User not found'}, status=404)
 
@@ -263,3 +278,72 @@ def ride_status(request, ride_id):
         return JsonResponse(data)
     except (UserProfile.DoesNotExist, RideRequest.DoesNotExist):
         return JsonResponse({'error': 'Not found'}, status=404)
+
+def cancel_ride(request, ride_id):
+    if request.method == 'POST':
+        user_id = request.session.get('user_id')
+        if not user_id:
+            return JsonResponse({'error': 'Not logged in'}, status=401)
+        try:
+            driver = UserProfile.objects.get(id=user_id, user_type='driver')
+            ride = get_object_or_404(RideRequest, id=ride_id)
+            if ride.driver != driver:
+                return JsonResponse({'error': 'You are not assigned to this ride'}, status=403)
+            if ride.status != 'accepted':
+                return JsonResponse({'error': 'Ride cannot be cancelled'}, status=400)
+            ride.status = 'cancelled'
+            ride.driver = None
+            ride.save()
+            return JsonResponse({'success': True})
+        except UserProfile.DoesNotExist:
+            return JsonResponse({'error': 'Driver not found'}, status=404)
+    return JsonResponse({'error': 'Invalid method'}, status=405)
+
+def driver_ride_summary_view(request):
+    user_id = request.session.get('user_id')
+    if not user_id:
+        return JsonResponse({'error': 'Not logged in'}, status=401)
+    try:
+        driver = UserProfile.objects.get(id=user_id, user_type='driver')
+        rides = RideRequest.objects.filter(driver=driver).order_by('-created_at')
+
+        def haversine(lat1, lon1, lat2, lon2):
+            R = 6371
+            dlat = math.radians(lat2 - lat1)
+            dlon = math.radians(lon2 - lon1)
+            a = math.sin(dlat / 2)**2 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(dlon / 2)**2
+            c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+            return R * c
+
+        completed, accepted, cancelled = [], [], []
+        total_earnings = 0
+
+        for ride in rides:
+            distance_km = round(haversine(ride.pickup_lat, ride.pickup_lng, ride.drop_lat, ride.drop_lng), 2)
+            fare = round(distance_km * 15, 2)
+            ride_data = {
+                'pickup_lat': ride.pickup_lat,
+                'pickup_lng': ride.pickup_lng,
+                'drop_lat': ride.drop_lat,
+                'drop_lng': ride.drop_lng,
+                'distance_km': distance_km,
+                'fare': fare,
+                'status': ride.status,
+                'created_at': ride.created_at.strftime('%Y-%m-%d %H:%M:%S')
+            }
+            if ride.status == 'completed':
+                completed.append(ride_data)
+                total_earnings += fare
+            elif ride.status == 'accepted':
+                accepted.append(ride_data)
+            elif ride.status == 'cancelled':
+                cancelled.append(ride_data)
+
+        return JsonResponse({
+            'completed_rides': completed,
+            'accepted_rides': accepted,
+            'cancelled_rides': cancelled,
+            'total_earnings': round(total_earnings, 2)
+        })
+    except UserProfile.DoesNotExist:
+        return JsonResponse({'error': 'Driver not found'}, status=404)

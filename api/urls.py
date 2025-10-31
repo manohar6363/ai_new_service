@@ -17,4 +17,6 @@ urlpatterns = [
     path('api/my_ride_status/', views.my_ride_status_view, name='my_ride_status'),
     path('api/ride_coordinates/<int:ride_id>/', views.ride_coordinates_view, name='ride_coordinates'),
     path('api/ride_status/<int:ride_id>/', views.ride_status, name='ride_status'),
+    path('api/cancel_ride/<int:ride_id>/', views.cancel_ride, name='cancel_ride'),
+    path('driver/summary/', views.driver_ride_summary_view, name='driver_ride_summary'),
 ]

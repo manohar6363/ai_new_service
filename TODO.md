@@ -1,0 +1,3 @@
+- [x] Add driver_ride_summary_view to views.py
+- [x] Add URL for driver/summary/ in urls.py
+- [x] Update driver_dashboard.html with summary section and auto-refresh script

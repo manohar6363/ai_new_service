@@ -35,9 +35,33 @@
 
             <div id="map"></div>
 
+            <div id="cancel-ride-section" style="display: none; margin-bottom: 20px;">
+                <button id="cancel-ride-btn" onclick="cancelRide(currentRideId)" style="background-color: #dc3545;">Cancel Ride</button>
+            </div>
+
             <div id="ride-requests" style="border: 1px solid #ccc; padding: 10px;">
                 <h3>Nearby Ride Requests</h3>
                 <div id="requests-list"><p>Loading nearby requests...</p></div>
+            </div>
+
+            <div class="summary-section" style="margin-top: 20px; border: 1px solid #ccc; padding: 10px;">
+                <h2>Ride Summary</h2>
+                <div id="earnings"></div>
+
+                <h3>Completed Rides</h3>
+                <table id="completed-table" border="1" style="width: 100%; border-collapse: collapse;">
+                    <tr><th>Pickup Location</th><th>Drop Location</th><th>Distance (km)</th><th>Fare (₹)</th><th>Date</th></tr>
+                </table>
+
+                <h3>Accepted Rides</h3>
+                <table id="accepted-table" border="1" style="width: 100%; border-collapse: collapse;">
+                    <tr><th>Pickup Location</th><th>Drop Location</th><th>Distance (km)</th><th>Fare (₹)</th><th>Date</th></tr>
+                </table>
+
+                <h3>Cancelled Rides</h3>
+                <table id="cancelled-table" border="1" style="width: 100%; border-collapse: collapse;">
+                    <tr><th>Pickup Location</th><th>Drop Location</th><th>Distance (km)</th><th>Fare (₹)</th><th>Date</th></tr>
+                </table>
             </div>
 
             {% if messages %}
@@ -57,6 +81,7 @@
         let routingControl = null;
         let pickupLat = null;
         let pickupLng = null;
+        let currentRideId = null;
 
         // Initialize map
         function initMap(lat, lng) {
@@ -139,7 +164,9 @@
                     // Added: Store pickup coordinates and draw route instead of redirecting
                     pickupLat = data.pickup_lat;
                     pickupLng = data.pickup_lng;
+                    currentRideId = data.ride_id;
                     drawRoute();
+                    document.getElementById('cancel-ride-section').style.display = 'block';
                     alert('Ride accepted! Route to pickup location is now displayed on the map.');
                 } else {
                     alert('Error accepting ride: ' + data.error);
@@ -187,11 +214,53 @@
             });
         }
 
+        // Cancel ride function
+        function cancelRide(rideId) {
+            if (!rideId) {
+                alert('No active ride to cancel.');
+                return;
+            }
+            fetch(`/api/cancel_ride/${rideId}/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    // Remove the blue route from the map
+                    if (routingControl) {
+                        map.removeControl(routingControl);
+                        routingControl = null;
+                    }
+                    // Reset pickup coordinates
+                    pickupLat = null;
+                    pickupLng = null;
+                    currentRideId = null;
+                    // Hide the cancel button
+                    document.getElementById('cancel-ride-section').style.display = 'none';
+                    // Refresh the nearby ride requests list
+                    updateLocation(); // This will fetch and display new requests
+                    alert('Ride cancelled successfully.');
+                } else {
+                    alert('Error cancelling ride: ' + data.error);
+                }
+            })
+            .catch(err => {
+                console.error('Cancel ride error:', err);
+                alert('Error cancelling ride. Please try again.');
+            });
+        }
+
         // Start geolocation tracking
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(position => {
                 initMap(position.coords.latitude, position.coords.longitude);
                 setInterval(updateLocation, 3000);
+                loadRideSummary(); // Load summary on page load
+                setInterval(loadRideSummary, 15000); // Refresh every 15 seconds
             }, () => {
                 alert('Unable to retrieve your location.');
                 initMap(51.505, -0.09);
@@ -199,6 +268,29 @@
         } else {
             alert('Geolocation not supported.');
             initMap(51.505, -0.09);
+        }
+
+        async function loadRideSummary() {
+            const response = await fetch('/driver/summary/');
+            const data = await response.json();
+            document.getElementById('earnings').innerHTML = `<b>Total Earnings: ₹${data.total_earnings}</b>`;
+
+            const fillTable = (id, rides) => {
+                const table = document.getElementById(id);
+                table.innerHTML = '<tr><th>Pickup Location</th><th>Drop Location</th><th>Distance (km)</th><th>Fare (₹)</th><th>Date</th></tr>';
+                rides.forEach(r => {
+                    table.innerHTML += `<tr>
+                        <td>${r.pickup_lat.toFixed(3)}, ${r.pickup_lng.toFixed(3)}</td>
+                        <td>${r.drop_lat.toFixed(3)}, ${r.drop_lng.toFixed(3)}</td>
+                        <td>${r.distance_km}</td>
+                        <td>${r.fare}</td>
+                        <td>${r.created_at}</td>
+                    </tr>`;
+                });
+            };
+            fillTable('completed-table', data.completed_rides);
+            fillTable('accepted-table', data.accepted_rides);
+            fillTable('cancelled-table', data.cancelled_rides);
         }
     </script>
 </body>
