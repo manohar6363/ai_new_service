@@ -33,7 +33,7 @@
             <h2>Welcome, {{ user.name }} (Passenger)</h2>
             <p>Select your pickup and drop locations on the map.</p>
             <div id="map"></div>
-            <form method="post" action="{% url 'book_ride' %}">
+            <form method="post" action="{% url 'book_ride' %}" id="rideForm">
                 {% csrf_token %}
                 <input type="hidden" id="pickup_lat" name="pickup_lat">
                 <input type="hidden" id="pickup_lng" name="pickup_lng">
@@ -56,6 +56,15 @@
                         <li{% if message.tags %} class="{{ message.tags }}"{% endif %}>{{ message }}</li>
                     {% endfor %}
                 </ul>
+                <script>
+                    // Speak success message if present
+                    const messages = document.querySelectorAll('.messages li');
+                    messages.forEach(msg => {
+                        if (msg.classList.contains('success')) {
+                            speak(msg.textContent);
+                        }
+                    });
+                </script>
             {% endif %}
             <div id="ride-status" style="margin-top: 20px; border: 1px solid #ccc; padding: 10px;">
                 <h3>Your Ride Status</h3>
@@ -265,37 +274,119 @@
             let pickup = null;
             let drop = null;
 
-            // Look for "from" for pickup
+            // Improved parsing: Look for "from" or "pickup" for pickup
             const fromIndex = lowerTranscript.indexOf('from');
-            if (fromIndex !== -1) {
-                const afterFrom = lowerTranscript.substring(fromIndex + 4).trim();
-                const toIndex = afterFrom.indexOf('to') !== -1 ? afterFrom.indexOf('to') : afterFrom.indexOf('at');
-                if (toIndex !== -1) {
-                    pickup = afterFrom.substring(0, toIndex).trim();
+            const pickupIndex = lowerTranscript.indexOf('pickup');
+            let pickupStart = -1;
+            if (fromIndex !== -1 && (pickupIndex === -1 || fromIndex < pickupIndex)) {
+                pickupStart = fromIndex;
+            } else if (pickupIndex !== -1) {
+                pickupStart = pickupIndex;
+            }
+            if (pickupStart !== -1) {
+                const afterPickup = lowerTranscript.substring(pickupStart + (lowerTranscript[pickupStart] === 'f' ? 4 : 6)).trim();
+                const toIndex = afterPickup.indexOf('to');
+                const atIndex = afterPickup.indexOf('at');
+                let endIndex = -1;
+                if (toIndex !== -1 && (atIndex === -1 || toIndex < atIndex)) {
+                    endIndex = toIndex;
+                } else if (atIndex !== -1) {
+                    endIndex = atIndex;
+                }
+                if (endIndex !== -1) {
+                    pickup = afterPickup.substring(0, endIndex).trim();
                 } else {
-                    pickup = afterFrom;
+                    pickup = afterPickup;
+                }
+                // If pickup is "my current location" or similar, set to null to use current
+                if (pickup.includes('current') || pickup.includes('here')) {
+                    pickup = null;
                 }
             }
 
-            // Look for "to" or "at" for drop
+            // Look for "to" or "at" or "drop" for drop
             const toIndex = lowerTranscript.indexOf('to');
             const atIndex = lowerTranscript.indexOf('at');
+            const dropIndex = lowerTranscript.indexOf('drop');
             let dropStart = -1;
-            if (toIndex !== -1 && (atIndex === -1 || toIndex < atIndex)) {
+            if (toIndex !== -1 && (atIndex === -1 || toIndex < atIndex) && (dropIndex === -1 || toIndex < dropIndex)) {
                 dropStart = toIndex;
-            } else if (atIndex !== -1) {
+            } else if (atIndex !== -1 && (dropIndex === -1 || atIndex < dropIndex)) {
                 dropStart = atIndex;
+            } else if (dropIndex !== -1) {
+                dropStart = dropIndex;
             }
             if (dropStart !== -1) {
-                drop = lowerTranscript.substring(dropStart + (lowerTranscript[dropStart] === 't' ? 2 : 2)).trim();
+                drop = lowerTranscript.substring(dropStart + (lowerTranscript[dropStart] === 't' ? 2 : lowerTranscript[dropStart] === 'a' ? 2 : 4)).trim();
             }
 
             return { pickup, drop };
         }
 
+        // Function to speak text using speech synthesis
+        function speak(text) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-IN';
+            speechSynthesis.speak(utterance);
+        }
+
+        // Function to handle voice confirmation
+        function handleVoiceConfirmation(pickupAddress, dropAddress) {
+            // Stop any ongoing recognition
+            if (window.currentRecognition) {
+                window.currentRecognition.stop();
+            }
+
+            const utterance = new SpeechSynthesisUtterance(`Your pickup location is ${pickupAddress} and your drop location is ${dropAddress}. Do you want to confirm and book this ride?`);
+            speechSynthesis.speak(utterance);
+
+            utterance.onend = function() {
+                console.log("TTS finished. Starting confirmation listener...");
+                const confirmationRecognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+                window.currentRecognition = confirmationRecognition;
+                confirmationRecognition.lang = 'en-IN';
+                confirmationRecognition.interimResults = false;
+                confirmationRecognition.maxAlternatives = 1;
+
+                confirmationRecognition.onresult = function(event) {
+                    const userResponse = event.results[0][0].transcript.toLowerCase();
+                    console.log("User response:", userResponse);
+
+                    if (userResponse.includes("yes") || userResponse.includes("book") || userResponse.includes("confirm") || userResponse.includes("yeah")) {
+                        speak("✅ Your cab has been successfully booked. Please wait while we connect you to a driver.");
+                        document.getElementById('rideForm').submit();
+                    } else if (userResponse.includes("no") || userResponse.includes("cancel")) {
+                        speak("❌ Okay, I’ve cancelled your booking request.");
+                    } else {
+                        speak("Sorry, I didn’t understand that. Please say yes to confirm or no to cancel.");
+                        confirmationRecognition.start(); // retry
+                    }
+                };
+
+                confirmationRecognition.onerror = function(event) {
+                    console.error("Confirmation recognition error:", event.error);
+                    speak("Sorry, I couldn't hear you. Please say yes to confirm or no to cancel.");
+                    confirmationRecognition.start();
+                };
+
+                confirmationRecognition.onend = function() {
+                    console.log('Confirmation speech recognition ended');
+                    window.currentRecognition = null;
+                };
+
+                confirmationRecognition.start();
+            };
+        }
+
         // Function to handle voice input
         function handleVoiceInput() {
+            // Stop any ongoing recognition
+            if (window.currentRecognition) {
+                window.currentRecognition.stop();
+            }
+
             const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+            window.currentRecognition = recognition;
             recognition.lang = 'en-IN';
             recognition.interimResults = false;
             recognition.maxAlternatives = 1;
@@ -309,6 +400,8 @@
 
                 let pickupLatLng = null;
                 let dropLatLng = null;
+                let pickupAddress = null;
+                let dropAddress = null;
 
                 // If only drop is mentioned, use current location as pickup
                 if (!locations.pickup && locations.drop) {
@@ -317,43 +410,49 @@
                         geocodeLocation(locations.drop, function(result) {
                             if (result) {
                                 dropLatLng = { lat: result.lat, lng: result.lng };
-                                updateLocations(pickupLatLng, dropLatLng, null, result.address);
+                                dropAddress = result.address;
+                                updateLocations(pickupLatLng, dropLatLng, null, dropAddress);
+                                handleVoiceConfirmation(document.getElementById('pickup_address').value, dropAddress);
                             } else {
-                                alert('Could not find drop location: ' + locations.drop);
+                                speak('Could not find drop location: ' + locations.drop);
                             }
                         });
                     } else {
-                        alert('Current location not available. Please allow geolocation.');
+                        speak('Unable to fetch your current location. Please enter the pickup point manually.');
                     }
                 } else if (locations.pickup && locations.drop) {
                     // Geocode both
                     geocodeLocation(locations.pickup, function(pickupResult) {
                         if (pickupResult) {
                             pickupLatLng = { lat: pickupResult.lat, lng: pickupResult.lng };
+                            pickupAddress = pickupResult.address;
                             geocodeLocation(locations.drop, function(dropResult) {
                                 if (dropResult) {
                                     dropLatLng = { lat: dropResult.lat, lng: dropResult.lng };
-                                    updateLocations(pickupLatLng, dropLatLng, pickupResult.address, dropResult.address);
+                                    dropAddress = dropResult.address;
+                                    updateLocations(pickupLatLng, dropLatLng, pickupAddress, dropAddress);
+                                    handleVoiceConfirmation(pickupAddress, dropAddress);
                                 } else {
-                                    alert('Could not find drop location: ' + locations.drop);
+                                    speak('Could not find drop location: ' + locations.drop);
                                 }
                             });
                         } else {
-                            alert('Could not find pickup location: ' + locations.pickup);
+                            speak('Could not find pickup location: ' + locations.pickup);
                         }
                     });
                 } else {
-                    alert('Could not parse pickup and drop locations from speech. Please try again.');
+                    speak('Could not parse pickup and drop locations from speech. Please try again.');
                 }
             };
 
             recognition.onerror = function(event) {
                 console.error('Speech recognition error:', event.error);
-                alert('Speech recognition error: ' + event.error);
+                speak('Speech recognition error: ' + event.error);
             };
 
             recognition.onend = function() {
                 console.log('Speech recognition ended');
+                window.currentRecognition = null;
             };
 
             recognition.start();
@@ -401,7 +500,19 @@
         }
 
         // Add event listener for voice button
-        document.getElementById('voiceBtn').addEventListener('click', handleVoiceInput);
+        document.getElementById('voiceBtn').addEventListener('click', function() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                alert('Microphone access is not supported in this browser. Please use a modern browser like Chrome.');
+                return;
+            }
+            navigator.mediaDevices.getUserMedia({ audio: true })
+                .then(function(stream) {
+                    handleVoiceInput();
+                })
+                .catch(function(err) {
+                    alert('Microphone permission denied. Please allow microphone access to use voice features.');
+                });
+        });
 
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(function(position) {
