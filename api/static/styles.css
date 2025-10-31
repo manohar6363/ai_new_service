@@ -7,10 +7,13 @@
 
 /* Body and general styles */
 body {
-    font-family: 'Arial', sans-serif;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     line-height: 1.6;
-    color: #333;
-    background-color: #f4f4f4;
+    color: #fff;
+    background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 25%, #16213e 50%, #0f3460 75%, #0a0a0a 100%);
+    min-height: 100vh;
+    position: relative;
+    overflow-x: hidden;
 }
 
 /* Container for centering content */
@@ -22,9 +25,14 @@ body {
 
 /* Navbar styles */
 .navbar {
-    background-color: #000;
+    background-color: rgba(0, 0, 0, 0.95);
     color: #fff;
     padding: 1rem 0;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(10px);
 }
 
 .navbar .container {
@@ -35,6 +43,7 @@ body {
 
 .navbar-title {
     font-size: 1.5rem;
+    animation: fadeIn 1s ease-in-out;
 }
 
 .navbar nav a {
@@ -42,32 +51,72 @@ body {
     text-decoration: none;
     margin-left: 1rem;
     font-weight: bold;
+    transition: color 0.3s ease, transform 0.3s ease;
 }
 
 .navbar nav a:hover {
-    text-decoration: underline;
+    color: #00d4ff;
+    transform: translateY(-2px);
 }
 
 /* Hero section */
 .hero {
     text-align: center;
     padding: 4rem 0;
-    background-color: #fff;
+    background-color: rgba(255, 255, 255, 0.02);
     margin-top: 2rem;
-    border-radius: 8px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    border-radius: 16px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    position: relative;
+    z-index: 2;
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.hero::before {
+    content: "";
+    position: absolute;
+    bottom: 30px;
+    left: 45%;
+    width: 80px;
+    height: 40px;
+    background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 40"><rect x="10" y="15" width="60" height="20" fill="%23ffffff" rx="3"/><circle cx="20" cy="35" r="6" fill="%23ffffff"/><circle cx="60" cy="35" r="6" fill="%23ffffff"/><rect x="15" y="5" width="10" height="15" fill="%23ffffff"/><rect x="35" y="5" width="10" height="15" fill="%23ffffff"/><rect x="55" y="5" width="10" height="15" fill="%23ffffff"/><rect x="25" y="10" width="30" height="5" fill="%2300d4ff"/></svg>');
+    background-size: contain;
+    background-repeat: no-repeat;
+    animation: carSequence 10s infinite ease-in-out;
+}
+
+.hero::after {
+    content: "";
+    position: absolute;
+    bottom: 30px;
+    left: 25%;
+    width: 25px;
+    height: 50px;
+    background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 50"><circle cx="12.5" cy="10" r="7" fill="%23ffffff"/><line x1="12.5" y1="17" x2="12.5" y2="35" stroke="%23ffffff" stroke-width="2"/><line x1="12.5" y1="22" x2="7" y2="27" stroke="%23ffffff" stroke-width="2"/><line x1="12.5" y1="22" x2="18" y2="27" stroke="%23ffffff" stroke-width="2"/><line x1="12.5" y1="35" x2="7" y2="45" stroke="%23ffffff" stroke-width="2"/><line x1="12.5" y1="35" x2="18" y2="45" stroke="%23ffffff" stroke-width="2"/></svg>');
+    background-size: contain;
+    background-repeat: no-repeat;
+    animation: passengerSequence 10s infinite ease-in-out;
 }
 
 .hero h2 {
     font-size: 2.5rem;
     margin-bottom: 1rem;
-    color: #000;
+    color: #fff;
+    animation: fadeInUp 1.5s ease-in-out;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 }
 
 .hero p {
     font-size: 1.2rem;
     margin-bottom: 2rem;
-    color: #666;
+    color: #ccc;
+    animation: fadeInUp 1.5s ease-in-out 0.5s both;
+}
+
+.hero .buttons {
+    animation: fadeInUp 1.5s ease-in-out 1s both;
 }
 
 /* Buttons */
@@ -80,40 +129,291 @@ body {
 
 .btn {
     display: inline-block;
-    padding: 0.75rem 1.5rem;
+    padding: 0.875rem 1.75rem;
     text-decoration: none;
-    border-radius: 5px;
+    border-radius: 8px;
     font-weight: bold;
-    transition: background-color 0.3s ease;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+}
+
+.btn::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+    transition: left 0.5s;
+}
+
+.btn:hover::before {
+    left: 100%;
 }
 
 .btn-primary {
-    background-color: #000;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     color: #fff;
+    border: none;
+    position: relative;
+}
+
+.btn-primary::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    border-radius: 8px;
 }
 
 .btn-primary:hover {
-    background-color: #333;
+    transform: translateY(-3px);
+    box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4), 0 0 30px rgba(102, 126, 234, 0.2);
+}
+
+.btn-primary:hover::after {
+    opacity: 1;
 }
 
 .btn-secondary {
-    background-color: #28a745;
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
     color: #fff;
+    border: none;
+    position: relative;
+}
+
+.btn-secondary::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(135deg, #f5576c 0%, #f093fb 100%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    border-radius: 8px;
 }
 
 .btn-secondary:hover {
-    background-color: #218838;
+    transform: translateY(-3px);
+    box-shadow: 0 10px 30px rgba(245, 87, 108, 0.4), 0 0 30px rgba(245, 87, 108, 0.2);
+}
+
+.btn-secondary:hover::after {
+    opacity: 1;
 }
 
 .btn-outline {
-    background-color: transparent;
-    color: #000;
-    border: 2px solid #000;
+    background: linear-gradient(135deg, #333 0%, #555 100%);
+    color: #fff;
+    border: 2px solid #777;
+    position: relative;
+}
+
+.btn-outline::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(135deg, #555 0%, #777 100%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    border-radius: 8px;
 }
 
 .btn-outline:hover {
-    background-color: #000;
+    background: linear-gradient(135deg, #555 0%, #777 100%);
     color: #fff;
+    transform: translateY(-3px);
+    box-shadow: 0 10px 30px rgba(85, 85, 85, 0.4), 0 0 30px rgba(85, 85, 85, 0.2);
+}
+
+.btn-outline:hover::after {
+    opacity: 1;
+}
+
+/* Keyframe animations */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes carSequence {
+    0% { left: 45%; }
+    20% { left: 45%; }
+    40% { left: 65%; }
+    60% { left: 65%; }
+    80% { left: 45%; }
+    100% { left: 45%; }
+}
+
+@keyframes passengerSequence {
+    0% { left: 25%; opacity: 1; }
+    15% { left: 45%; opacity: 1; }
+    20% { left: 45%; opacity: 0; }
+    40% { left: 65%; opacity: 0; }
+    45% { left: 65%; opacity: 1; }
+    60% { left: 65%; opacity: 1; }
+    75% { left: 85%; opacity: 1; }
+    100% { left: 25%; opacity: 1; }
+}
+
+/* New bottom section */
+
+/* Curved Divider */
+.divider {
+    width: 100%;
+    height: 120px;
+    overflow: hidden;
+    position: relative;
+}
+
+.divider svg {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* Second Animation Section */
+.animation-section {
+    height: 400px;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #0a0a0a 100%);
+}
+
+.futuristic-bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image:
+        radial-gradient(circle at 20% 80%, rgba(0, 212, 255, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(255, 87, 108, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 40% 40%, rgba(102, 126, 234, 0.1) 0%, transparent 50%);
+    background-size: 200px 200px, 300px 300px, 150px 150px;
+    background-position: 0% 0%, 100% 100%, 50% 50%;
+    animation: bgShift 20s ease-in-out infinite;
+}
+
+.moving-car {
+    position: absolute;
+    bottom: 50px;
+    left: -100px;
+    width: 100px;
+    height: 50px;
+    background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><rect x="10" y="15" width="80" height="25" fill="%23ffffff" rx="5"/><circle cx="25" cy="40" r="8" fill="%23ffffff"/><circle cx="75" cy="40" r="8" fill="%23ffffff"/><rect x="20" y="5" width="15" height="15" fill="%23ffffff"/><rect x="45" y="5" width="15" height="15" fill="%23ffffff"/><rect x="70" y="5" width="15" height="15" fill="%23ffffff"/><rect x="35" y="10" width="30" height="5" fill="%2300d4ff"/><line x1="15" y1="20" x2="85" y2="20" stroke="%2300d4ff" stroke-width="2"/></svg>');
+    background-size: contain;
+    background-repeat: no-repeat;
+    animation: carMove 15s linear infinite;
+}
+
+@keyframes bgShift {
+    0%, 100% { background-position: 0% 0%, 100% 100%, 50% 50%; }
+    50% { background-position: 100% 100%, 0% 0%, 50% 50%; }
+}
+
+@keyframes carMove {
+    0% { left: -100px; }
+    100% { left: calc(100% + 100px); }
+}
+
+/* Feature Highlight Section */
+.features {
+    padding: 4rem 0;
+    background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #0f0f23 100%);
+    color: #fff;
+}
+
+.features h3 {
+    text-align: center;
+    font-size: 2rem;
+    margin-bottom: 3rem;
+    color: #00d4ff;
+    text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+}
+
+.feature-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+.card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 2rem;
+    text-align: center;
+    transition: all 0.3s ease;
+    backdrop-filter: blur(10px);
+    position: relative;
+    overflow: hidden;
+}
+
+.card::before {
+    content: "";
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    right: -2px;
+    bottom: -2px;
+    background: linear-gradient(45deg, #00d4ff, #f5576c, #667eea, #764ba2);
+    border-radius: 12px;
+    z-index: -1;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.card:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+}
+
+.card:hover::before {
+    opacity: 1;
+}
+
+.card h4 {
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
+    color: #fff;
+}
+
+.card p {
+    color: #ccc;
+    line-height: 1.6;
 }
 
 /* Responsive design */
@@ -134,6 +434,1245 @@ body {
 
     .btn {
         width: 100%;
-        max-width: 200px;
+        max-width: 250px;
+    }
+
+    .hero::before {
+        width: 60px;
+        height: 30px;
+    }
+
+    .hero::after {
+        width: 20px;
+        height: 40px;
+    }
+
+    .animation-section {
+        height: 300px;
+    }
+
+    .moving-car {
+        width: 80px;
+        height: 40px;
+    }
+
+    .feature-cards {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+    }
+
+    .card {
+        padding: 1.5rem;
+    }
+}
+
+/* Login Page Styles */
+.login-page body {
+    background: linear-gradient(135deg, #0a1929 0%, #1a365d 25%, #2d3748 50%, #1a365d 75%, #0a1929 100%);
+    animation: loginBgShift 20s ease-in-out infinite;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+@keyframes loginBgShift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+}
+
+.login-page .navbar {
+    background-color: rgba(10, 25, 41, 0.95);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+
+.login-page .navbar-title {
+    color: #00d4ff;
+    text-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+}
+
+.login-page .navbar nav a {
+    color: #e2e8f0;
+    transition: color 0.3s ease, transform 0.3s ease;
+}
+
+.login-page .navbar nav a:hover {
+    color: #00d4ff;
+    transform: translateY(-2px);
+}
+
+.login-page .hero {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 25, 41, 0.1);
+    backdrop-filter: blur(10px);
+    padding: 2rem 0;
+}
+
+.login-page .container {
+    max-width: 400px;
+    width: 100%;
+}
+
+.login-page h2 {
+    text-align: center;
+    color: #00d4ff;
+    font-size: 2.5rem;
+    margin-bottom: 2rem;
+    text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+}
+
+.login-page .message {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+    color: #e2e8f0;
+    backdrop-filter: blur(10px);
+}
+
+.login-page .form {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    padding: 2rem;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    position: relative;
+}
+
+.login-page .form::before {
+    content: "";
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    right: -2px;
+    bottom: -2px;
+    background: linear-gradient(45deg, #00d4ff, #667eea, #764ba2, #f5576c);
+    border-radius: 16px;
+    z-index: -1;
+    opacity: 0.3;
+    animation: neonGlow 3s ease-in-out infinite alternate;
+}
+
+@keyframes neonGlow {
+    0% { opacity: 0.3; }
+    100% { opacity: 0.6; }
+}
+
+.login-page label {
+    display: block;
+    color: #e2e8f0;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+}
+
+.login-page input {
+    width: 100%;
+    padding: 0.875rem;
+    margin-bottom: 1.5rem;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    color: #e2e8f0;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    box-sizing: border-box;
+}
+
+.login-page input:focus {
+    outline: none;
+    border-color: #00d4ff;
+    box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.login-page .btn-primary {
+    width: 100%;
+    background: linear-gradient(135deg, #00d4ff 0%, #667eea 100%);
+    border: none;
+    color: #fff;
+    padding: 0.875rem;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.login-page .btn-primary::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    transition: left 0.5s;
+}
+
+.login-page .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(0, 212, 255, 0.4);
+}
+
+.login-page .btn-primary:hover::before {
+    left: 100%;
+}
+
+.login-page .btn-primary:active {
+    transform: translateY(0);
+}
+
+/* Responsive design for login page */
+@media (max-width: 768px) {
+    .login-page .container {
+        max-width: 90%;
+        padding: 0 1rem;
+    }
+
+    .login-page h2 {
+        font-size: 2rem;
+    }
+
+    .login-page .form {
+        padding: 1.5rem;
+    }
+}
+
+/* Register Passenger Page Styles */
+.register-passenger-page body {
+    background: linear-gradient(135deg, #1a1a1a 0%, #2c1810 25%, #3d2b1f 50%, #2c1810 75%, #1a1a1a 100%);
+    animation: registerBgShift 25s ease-in-out infinite;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    position: relative;
+    overflow-x: hidden;
+}
+
+.register-passenger-page body::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image:
+        radial-gradient(circle at 20% 30%, rgba(255, 215, 0, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 80% 70%, rgba(255, 140, 0, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 50% 50%, rgba(218, 165, 32, 0.05) 0%, transparent 50%);
+    background-size: 300px 300px, 400px 400px, 200px 200px;
+    background-position: 0% 0%, 100% 100%, 50% 50%;
+    animation: floatingShapes 30s ease-in-out infinite;
+    pointer-events: none;
+}
+
+@keyframes registerBgShift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+}
+
+@keyframes floatingShapes {
+    0%, 100% {
+        background-position: 0% 0%, 100% 100%, 50% 50%;
+        opacity: 0.5;
+    }
+    50% {
+        background-position: 100% 0%, 0% 100%, 50% 50%;
+        opacity: 0.8;
+    }
+}
+
+.register-passenger-page .navbar {
+    background-color: rgba(26, 26, 26, 0.95);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+
+.register-passenger-page .navbar-title {
+    color: #ffd700;
+    text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+}
+
+.register-passenger-page .navbar nav a {
+    color: #f5f5dc;
+    transition: color 0.3s ease, transform 0.3s ease;
+}
+
+.register-passenger-page .navbar nav a:hover {
+    color: #ffd700;
+    transform: translateY(-2px);
+}
+
+.register-passenger-page .hero {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(26, 26, 26, 0.1);
+    backdrop-filter: blur(10px);
+    padding: 2rem 0;
+}
+
+.register-passenger-page .container {
+    max-width: 450px;
+    width: 100%;
+}
+
+.register-passenger-page h2 {
+    text-align: center;
+    color: #ffd700;
+    font-size: 2.5rem;
+    margin-bottom: 2rem;
+    text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+}
+
+.register-passenger-page .message {
+    background: rgba(255, 215, 0, 0.1);
+    border: 1px solid rgba(255, 215, 0, 0.3);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+    color: #f5f5dc;
+    backdrop-filter: blur(10px);
+}
+
+.register-passenger-page .form {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 215, 0, 0.2);
+    border-radius: 16px;
+    padding: 2.5rem;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    position: relative;
+}
+
+.register-passenger-page .form::before {
+    content: "";
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    right: -2px;
+    bottom: -2px;
+    background: linear-gradient(45deg, #ffd700, #ff8c00, #daa520, #b8860b);
+    border-radius: 16px;
+    z-index: -1;
+    opacity: 0.4;
+    animation: luxuryGlow 4s ease-in-out infinite alternate;
+}
+
+@keyframes luxuryGlow {
+    0% { opacity: 0.4; }
+    100% { opacity: 0.7; }
+}
+
+.register-passenger-page label {
+    display: block;
+    color: #f5f5dc;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    font-size: 0.9rem;
+}
+
+.register-passenger-page input {
+    width: 100%;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+    border: 2px solid rgba(255, 215, 0, 0.3);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    color: #f5f5dc;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    box-sizing: border-box;
+}
+
+.register-passenger-page input:focus {
+    outline: none;
+    border-color: #ffd700;
+    box-shadow: 0 0 25px rgba(255, 215, 0, 0.4);
+    background: rgba(255, 255, 255, 0.1);
+    transform: translateY(-2px);
+}
+
+.register-passenger-page input:hover {
+    border-color: rgba(255, 215, 0, 0.5);
+}
+
+.register-passenger-page .btn-primary {
+    width: 100%;
+    background: linear-gradient(135deg, #ffd700 0%, #ff8c00 100%);
+    border: none;
+    color: #1a1a1a;
+    padding: 1rem;
+    border-radius: 12px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);
+}
+
+.register-passenger-page .btn-primary::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+    transition: left 0.6s;
+}
+
+.register-passenger-page .btn-primary:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 12px 35px rgba(255, 215, 0, 0.5);
+}
+
+.register-passenger-page .btn-primary:hover::before {
+    left: 100%;
+}
+
+.register-passenger-page .btn-primary:active {
+    transform: translateY(-1px) scale(1.01);
+}
+
+/* Responsive design for register passenger page */
+@media (max-width: 768px) {
+    .register-passenger-page .container {
+        max-width: 90%;
+        padding: 0 1rem;
+    }
+
+    .register-passenger-page h2 {
+        font-size: 2rem;
+    }
+
+    .register-passenger-page .form {
+        padding: 2rem;
+    }
+
+    .register-passenger-page input {
+        padding: 0.875rem;
+    }
+
+    .register-passenger-page .btn-primary {
+        padding: 0.875rem;
+        font-size: 1rem;
+    }
+}
+
+/* Register Driver Page Styles */
+.register-driver-page body {
+    background: linear-gradient(135deg, #0f1419 0%, #1a2332 25%, #2d3748 50%, #1a2332 75%, #0f1419 100%);
+    animation: driverBgShift 20s ease-in-out infinite;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    position: relative;
+    overflow-x: hidden;
+}
+
+.register-driver-page body::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image:
+        linear-gradient(rgba(0, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 50px 50px;
+    animation: gridPulse 4s ease-in-out infinite;
+    pointer-events: none;
+}
+
+@keyframes driverBgShift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+}
+
+@keyframes gridPulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.6; }
+}
+
+.register-driver-page .navbar {
+    background-color: rgba(15, 20, 25, 0.95);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+}
+
+.register-driver-page .navbar-title {
+    color: #00ffff;
+    text-shadow: 0 0 15px rgba(0, 255, 255, 0.6);
+}
+
+.register-driver-page .navbar nav a {
+    color: #b8c5d1;
+    transition: color 0.3s ease, transform 0.3s ease;
+}
+
+.register-driver-page .navbar nav a:hover {
+    color: #00ffff;
+    transform: translateY(-2px);
+}
+
+.register-driver-page .hero {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 20, 25, 0.1);
+    backdrop-filter: blur(10px);
+    padding: 2rem 0;
+}
+
+.register-driver-page .container {
+    max-width: 450px;
+    width: 100%;
+    animation: slideUp 1s ease-out;
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(50px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.register-driver-page h2 {
+    text-align: center;
+    color: #00ffff;
+    font-size: 2.5rem;
+    margin-bottom: 2rem;
+    text-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+}
+
+.register-driver-page .message {
+    background: rgba(0, 255, 255, 0.1);
+    border: 1px solid rgba(0, 255, 255, 0.3);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+    color: #b8c5d1;
+    backdrop-filter: blur(10px);
+}
+
+.register-driver-page .form {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(0, 255, 255, 0.2);
+    border-radius: 16px;
+    padding: 2.5rem;
+    backdrop-filter: blur(25px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    position: relative;
+}
+
+.register-driver-page .form::before {
+    content: "";
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    right: -2px;
+    bottom: -2px;
+    background: linear-gradient(45deg, #00ffff, #0080ff, #8000ff, #00ff80);
+    border-radius: 16px;
+    z-index: -1;
+    opacity: 0.5;
+    animation: driverGlow 3s ease-in-out infinite alternate;
+}
+
+@keyframes driverGlow {
+    0% { opacity: 0.5; }
+    100% { opacity: 0.8; }
+}
+
+.register-driver-page label {
+    display: block;
+    color: #b8c5d1;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    font-size: 0.9rem;
+}
+
+.register-driver-page input {
+    width: 100%;
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+    border: 2px solid rgba(0, 255, 255, 0.3);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    color: #b8c5d1;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    box-sizing: border-box;
+}
+
+.register-driver-page input:focus {
+    outline: none;
+    border-color: #00ffff;
+    box-shadow: 0 0 25px rgba(0, 255, 255, 0.4);
+    background: rgba(255, 255, 255, 0.1);
+    transform: translateY(-2px);
+}
+
+.register-driver-page input:hover {
+    border-color: rgba(0, 255, 255, 0.5);
+}
+
+.register-driver-page .btn-primary {
+    width: 100%;
+    background: linear-gradient(135deg, #00ffff 0%, #0080ff 50%, #8000ff 100%);
+    border: none;
+    color: #0f1419;
+    padding: 1rem;
+    border-radius: 12px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(0, 255, 255, 0.3);
+}
+
+.register-driver-page .btn-primary::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+    transition: left 0.6s;
+}
+
+.register-driver-page .btn-primary:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 12px 35px rgba(0, 255, 255, 0.5);
+}
+
+.register-driver-page .btn-primary:hover::before {
+    left: 100%;
+}
+
+.register-driver-page .btn-primary:active {
+    transform: translateY(-1px) scale(1.01);
+}
+
+/* Responsive design for register driver page */
+@media (max-width: 768px) {
+    .register-driver-page .container {
+        max-width: 90%;
+        padding: 0 1rem;
+    }
+
+    .register-driver-page h2 {
+        font-size: 2rem;
+    }
+
+    .register-driver-page .form {
+        padding: 2rem;
+    }
+
+    .register-driver-page input {
+        padding: 0.875rem;
+    }
+
+    .register-driver-page .btn-primary {
+        padding: 0.875rem;
+        font-size: 1rem;
+    }
+}
+
+/* Driver Dashboard Page Styles */
+.driver-dashboard-page body {
+    background: linear-gradient(135deg, #0d1117 0%, #161b22 25%, #21262d 50%, #161b22 75%, #0d1117 100%);
+    animation: dashboardBgShift 30s ease-in-out infinite;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: #c9d1d9;
+    position: relative;
+    overflow-x: hidden;
+}
+
+.driver-dashboard-page body::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image:
+        radial-gradient(circle at 25% 25%, rgba(56, 178, 172, 0.05) 0%, transparent 50%),
+        radial-gradient(circle at 75% 75%, rgba(0, 255, 255, 0.05) 0%, transparent 50%);
+    background-size: 400px 400px, 500px 500px;
+    background-position: 0% 0%, 100% 100%;
+    animation: particleFloat 40s ease-in-out infinite;
+    pointer-events: none;
+}
+
+@keyframes dashboardBgShift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+}
+
+@keyframes particleFloat {
+    0%, 100% {
+        background-position: 0% 0%, 100% 100%;
+        opacity: 0.3;
+    }
+    50% {
+        background-position: 100% 0%, 0% 100%;
+        opacity: 0.6;
+    }
+}
+
+.driver-dashboard-page .navbar {
+    background-color: rgba(13, 17, 23, 0.95);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+}
+
+.driver-dashboard-page .navbar-title {
+    color: #58a6ff;
+    text-shadow: 0 0 10px rgba(88, 166, 255, 0.5);
+}
+
+.driver-dashboard-page .navbar nav a {
+    color: #c9d1d9;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.driver-dashboard-page .navbar nav a::after {
+    content: "";
+    position: absolute;
+    bottom: -5px;
+    left: 0;
+    width: 0;
+    height: 2px;
+    background: linear-gradient(90deg, #58a6ff, #00d4ff);
+    transition: width 0.3s ease;
+}
+
+.driver-dashboard-page .navbar nav a:hover {
+    color: #58a6ff;
+    transform: translateY(-2px);
+}
+
+.driver-dashboard-page .navbar nav a:hover::after {
+    width: 100%;
+}
+
+.driver-dashboard-page .hero {
+    padding: 2rem 0;
+    animation: fadeInUp 1s ease-out;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.driver-dashboard-page h2 {
+    color: #58a6ff;
+    text-align: center;
+    margin-bottom: 1rem;
+    text-shadow: 0 0 15px rgba(88, 166, 255, 0.3);
+}
+
+.driver-dashboard-page p {
+    text-align: center;
+    color: #8b949e;
+    margin-bottom: 2rem;
+}
+
+.driver-dashboard-page #map {
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(56, 178, 172, 0.2);
+    margin-bottom: 2rem;
+    animation: fadeInUp 1s ease-out 0.2s both;
+}
+
+.driver-dashboard-page #cancel-ride-section {
+    text-align: center;
+    margin-bottom: 2rem;
+    animation: fadeInUp 1s ease-out 0.4s both;
+}
+
+.driver-dashboard-page #cancel-ride-btn {
+    background: linear-gradient(135deg, #da3633 0%, #b62324 100%);
+    border: none;
+    color: #fff;
+    padding: 0.75rem 1.5rem;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(218, 54, 51, 0.3);
+}
+
+.driver-dashboard-page #cancel-ride-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(218, 54, 51, 0.5);
+}
+
+.driver-dashboard-page #ride-requests {
+    background: rgba(33, 38, 45, 0.8);
+    border: 1px solid rgba(56, 178, 172, 0.3);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    animation: fadeInUp 1s ease-out 0.6s both;
+}
+
+.driver-dashboard-page #ride-requests h3 {
+    color: #58a6ff;
+    margin-bottom: 1rem;
+    text-shadow: 0 0 10px rgba(88, 166, 255, 0.3);
+}
+
+.driver-dashboard-page #requests-list div {
+    background: rgba(56, 178, 172, 0.05);
+    border: 1px solid rgba(56, 178, 172, 0.2);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    transition: all 0.3s ease;
+    animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(56, 178, 172, 0.4); }
+    50% { box-shadow: 0 0 0 5px rgba(56, 178, 172, 0); }
+}
+
+.driver-dashboard-page #requests-list div:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px rgba(56, 178, 172, 0.3);
+    border-color: #38b2ac;
+}
+
+.driver-dashboard-page #requests-list p {
+    margin: 0.5rem 0;
+    color: #c9d1d9;
+}
+
+.driver-dashboard-page #requests-list button {
+    background: linear-gradient(135deg, #58a6ff 0%, #0066cc 100%);
+    border: none;
+    color: #fff;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-top: 0.5rem;
+}
+
+.driver-dashboard-page #requests-list button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(88, 166, 255, 0.4);
+}
+
+.driver-dashboard-page .summary-section {
+    background: rgba(33, 38, 45, 0.8);
+    border: 1px solid rgba(56, 178, 172, 0.3);
+    border-radius: 12px;
+    padding: 1.5rem;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    animation: fadeInUp 1s ease-out 0.8s both;
+}
+
+.driver-dashboard-page .summary-section h2 {
+    color: #58a6ff;
+    margin-bottom: 1rem;
+    text-shadow: 0 0 10px rgba(88, 166, 255, 0.3);
+}
+
+.driver-dashboard-page .summary-section h3 {
+    color: #f0f6fc;
+    margin: 1.5rem 0 0.5rem 0;
+}
+
+.driver-dashboard-page #earnings {
+    background: rgba(56, 178, 172, 0.1);
+    border: 1px solid rgba(56, 178, 172, 0.3);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    color: #38b2ac;
+    font-size: 1.2rem;
+    font-weight: bold;
+    text-align: center;
+}
+
+.driver-dashboard-page table {
+    width: 100%;
+    border-collapse: collapse;
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 1rem;
+}
+
+.driver-dashboard-page th {
+    background: rgba(56, 178, 172, 0.2);
+    color: #f0f6fc;
+    padding: 0.75rem;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 1px solid rgba(56, 178, 172, 0.3);
+}
+
+.driver-dashboard-page td {
+    padding: 0.75rem;
+    border-bottom: 1px solid rgba(56, 178, 172, 0.1);
+    color: #c9d1d9;
+}
+
+.driver-dashboard-page tr:nth-child(even) {
+    background: rgba(255, 255, 255, 0.01);
+}
+
+.driver-dashboard-page tr:hover {
+    background: rgba(56, 178, 172, 0.05);
+    transition: background 0.3s ease;
+}
+
+.driver-dashboard-page .messages {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-top: 2rem;
+    color: #c9d1d9;
+    backdrop-filter: blur(10px);
+}
+
+.driver-dashboard-page .messages li {
+    margin-bottom: 0.5rem;
+}
+
+/* Responsive design for driver dashboard page */
+@media (max-width: 768px) {
+    .driver-dashboard-page .hero {
+        padding: 1rem;
+    }
+
+    .driver-dashboard-page h2 {
+        font-size: 1.5rem;
+    }
+
+    .driver-dashboard-page #map {
+        height: 300px;
+    }
+
+    .driver-dashboard-page #ride-requests,
+    .driver-dashboard-page .summary-section {
+        padding: 1rem;
+    }
+
+    .driver-dashboard-page table {
+        font-size: 0.8rem;
+    }
+
+    .driver-dashboard-page th,
+    .driver-dashboard-page td {
+        padding: 0.5rem;
+    }
+}
+
+/* Passenger Dashboard - Clean AI Theme */
+.passenger-dashboard-page body {
+    background: linear-gradient(135deg, #0f1419 0%, #1a2332 50%, #0f1419 100%);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: #f8fafc;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+}
+
+.passenger-dashboard-page .navbar {
+    background: rgba(15, 20, 25, 0.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 1rem 0;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+}
+
+.passenger-dashboard-page .navbar .container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 2rem;
+}
+
+.passenger-dashboard-page .navbar-title {
+    color: #f8fafc;
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+.passenger-dashboard-page .navbar nav a {
+    color: #cbd5e1;
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.3s ease;
+}
+
+.passenger-dashboard-page .navbar nav a:hover {
+    color: #60a5fa;
+}
+
+.passenger-dashboard-page .hero {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem;
+    animation: fadeIn 1s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.passenger-dashboard-page h2 {
+    text-align: center;
+    color: #f8fafc;
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+    font-weight: 300;
+    animation: fadeIn 1s ease-out 0.2s both;
+}
+
+.passenger-dashboard-page p {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 1.1rem;
+    margin-bottom: 2rem;
+    animation: fadeIn 1s ease-out 0.4s both;
+}
+
+.passenger-dashboard-page #map {
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    margin-bottom: 2rem;
+    animation: fadeIn 1s ease-out 0.6s both;
+}
+
+.passenger-dashboard-page #rideForm {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 2rem;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+    margin-bottom: 2rem;
+    animation: fadeIn 1s ease-out 0.8s both;
+}
+
+.passenger-dashboard-page .form-group {
+    margin-bottom: 1.5rem;
+}
+
+.passenger-dashboard-page label {
+    display: block;
+    color: #000000;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    font-size: 0.95rem;
+}
+
+.passenger-dashboard-page input {
+    width: 100%;
+    padding: 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.9);
+    color: #000000;
+    font-size: 1rem;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    box-sizing: border-box;
+}
+
+.passenger-dashboard-page input::placeholder {
+    color: #666666;
+    opacity: 1;
+}
+
+.passenger-dashboard-page input:focus {
+    outline: none;
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.1);
+}
+
+.passenger-dashboard-page input:hover {
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.passenger-dashboard-page #voiceBtn {
+    background: linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%);
+    border: none;
+    color: #f8fafc;
+    padding: 1rem 1.5rem;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    margin-right: 1rem;
+    box-shadow: 0 2px 10px rgba(59, 130, 246, 0.3);
+}
+
+.passenger-dashboard-page #voiceBtn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+}
+
+.passenger-dashboard-page button[type="submit"] {
+    background: linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%);
+    border: none;
+    color: #f8fafc;
+    padding: 1rem 2rem;
+    border-radius: 8px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    box-shadow: 0 2px 10px rgba(59, 130, 246, 0.3);
+}
+
+.passenger-dashboard-page button[type="submit"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+}
+
+.passenger-dashboard-page .messages {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 2rem;
+    color: #f8fafc;
+    backdrop-filter: blur(10px);
+    animation: fadeIn 1s ease-out 1s both;
+}
+
+.passenger-dashboard-page .messages li {
+    margin-bottom: 0.5rem;
+}
+
+.passenger-dashboard-page #ride-status {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 1.5rem;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+    animation: fadeIn 1s ease-out 1.2s both;
+}
+
+.passenger-dashboard-page #ride-status h3 {
+    color: #f8fafc;
+    margin-bottom: 1rem;
+    font-weight: 500;
+}
+
+.passenger-dashboard-page #status-message {
+    color: #94a3b8;
+    font-size: 1rem;
+}
+
+.passenger-dashboard-page #status-message p {
+    margin-bottom: 0.5rem;
+}
+
+.passenger-dashboard-page #status-message a {
+    color: #60a5fa;
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.3s ease;
+}
+
+.passenger-dashboard-page #status-message a:hover {
+    color: #3b82f6;
+    text-decoration: underline;
+}
+
+/* AI Car Icon Animation */
+.passenger-dashboard-page .ai-car {
+    position: absolute;
+    top: 1rem;
+    left: -50px;
+    width: 40px;
+    height: 20px;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%2360a5fa"><path d="M5 11l2-2h10l2 2v3H5v-3zM4 9h16v7H4V9zm1-2h14v2H5V7zm-1 10h16v2H4v-2z"/></svg>') no-repeat center;
+    background-size: contain;
+    opacity: 0.7;
+    animation: carMove 20s linear infinite;
+}
+
+@keyframes carMove {
+    0% { left: -50px; }
+    100% { left: calc(100% + 50px); }
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+    .passenger-dashboard-page .hero {
+        padding: 1rem;
+    }
+
+    .passenger-dashboard-page h2 {
+        font-size: 2rem;
+    }
+
+    .passenger-dashboard-page #map {
+        height: 250px;
+    }
+
+    .passenger-dashboard-page #rideForm {
+        padding: 1.5rem;
+    }
+
+    .passenger-dashboard-page input {
+        padding: 0.875rem;
+    }
+
+    .passenger-dashboard-page #voiceBtn {
+        margin-right: 0;
+        margin-bottom: 1rem;
+        width: 100%;
+    }
+
+    .passenger-dashboard-page button[type="submit"] {
+        width: 100%;
     }
 }
