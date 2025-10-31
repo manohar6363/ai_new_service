@@ -47,6 +47,7 @@
                     <label for="drop_address">Drop Address:</label>
                     <input type="text" id="drop_address" name="drop_address" readonly placeholder="Click on map for drop">
                 </div>
+                <button type="button" id="voiceBtn">🎤 Speak</button>
                 <button type="submit">Book Ride</button>
             </form>
             {% if messages %}
@@ -237,6 +238,170 @@
                     addressField.value = 'Error fetching address';
                 });
         }
+
+        // Function to geocode location using Nominatim forward geocoding
+        function geocodeLocation(location, callback) {
+            fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(location)}&format=json&limit=1`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data && data.length > 0) {
+                        const lat = parseFloat(data[0].lat);
+                        const lng = parseFloat(data[0].lon);
+                        const address = data[0].display_name;
+                        callback({ lat, lng, address });
+                    } else {
+                        callback(null);
+                    }
+                })
+                .catch(err => {
+                    console.error('Geocoding error:', err);
+                    callback(null);
+                });
+        }
+
+        // Function to parse speech transcript for pickup and drop locations
+        function parseLocations(transcript) {
+            const lowerTranscript = transcript.toLowerCase();
+            let pickup = null;
+            let drop = null;
+
+            // Look for "from" for pickup
+            const fromIndex = lowerTranscript.indexOf('from');
+            if (fromIndex !== -1) {
+                const afterFrom = lowerTranscript.substring(fromIndex + 4).trim();
+                const toIndex = afterFrom.indexOf('to') !== -1 ? afterFrom.indexOf('to') : afterFrom.indexOf('at');
+                if (toIndex !== -1) {
+                    pickup = afterFrom.substring(0, toIndex).trim();
+                } else {
+                    pickup = afterFrom;
+                }
+            }
+
+            // Look for "to" or "at" for drop
+            const toIndex = lowerTranscript.indexOf('to');
+            const atIndex = lowerTranscript.indexOf('at');
+            let dropStart = -1;
+            if (toIndex !== -1 && (atIndex === -1 || toIndex < atIndex)) {
+                dropStart = toIndex;
+            } else if (atIndex !== -1) {
+                dropStart = atIndex;
+            }
+            if (dropStart !== -1) {
+                drop = lowerTranscript.substring(dropStart + (lowerTranscript[dropStart] === 't' ? 2 : 2)).trim();
+            }
+
+            return { pickup, drop };
+        }
+
+        // Function to handle voice input
+        function handleVoiceInput() {
+            const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+            recognition.lang = 'en-IN';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            recognition.onresult = function(event) {
+                const transcript = event.results[0][0].transcript;
+                console.log('Speech recognized:', transcript);
+
+                const locations = parseLocations(transcript);
+                console.log('Parsed locations:', locations);
+
+                let pickupLatLng = null;
+                let dropLatLng = null;
+
+                // If only drop is mentioned, use current location as pickup
+                if (!locations.pickup && locations.drop) {
+                    if (currentMarker) {
+                        pickupLatLng = { lat: currentMarker.getLatLng().lat, lng: currentMarker.getLatLng().lng };
+                        geocodeLocation(locations.drop, function(result) {
+                            if (result) {
+                                dropLatLng = { lat: result.lat, lng: result.lng };
+                                updateLocations(pickupLatLng, dropLatLng, null, result.address);
+                            } else {
+                                alert('Could not find drop location: ' + locations.drop);
+                            }
+                        });
+                    } else {
+                        alert('Current location not available. Please allow geolocation.');
+                    }
+                } else if (locations.pickup && locations.drop) {
+                    // Geocode both
+                    geocodeLocation(locations.pickup, function(pickupResult) {
+                        if (pickupResult) {
+                            pickupLatLng = { lat: pickupResult.lat, lng: pickupResult.lng };
+                            geocodeLocation(locations.drop, function(dropResult) {
+                                if (dropResult) {
+                                    dropLatLng = { lat: dropResult.lat, lng: dropResult.lng };
+                                    updateLocations(pickupLatLng, dropLatLng, pickupResult.address, dropResult.address);
+                                } else {
+                                    alert('Could not find drop location: ' + locations.drop);
+                                }
+                            });
+                        } else {
+                            alert('Could not find pickup location: ' + locations.pickup);
+                        }
+                    });
+                } else {
+                    alert('Could not parse pickup and drop locations from speech. Please try again.');
+                }
+            };
+
+            recognition.onerror = function(event) {
+                console.error('Speech recognition error:', event.error);
+                alert('Speech recognition error: ' + event.error);
+            };
+
+            recognition.onend = function() {
+                console.log('Speech recognition ended');
+            };
+
+            recognition.start();
+        }
+
+        // Function to update locations on map and form
+        function updateLocations(pickupLatLng, dropLatLng, pickupAddress, dropAddress) {
+            // Update pickup
+            if (pickupLatLng) {
+                if (pickupMarker) {
+                    pickupMarker.setLatLng([pickupLatLng.lat, pickupLatLng.lng]);
+                } else {
+                    pickupMarker = L.marker([pickupLatLng.lat, pickupLatLng.lng]).addTo(map).bindPopup('Pickup location').openPopup();
+                }
+                document.getElementById('pickup_lat').value = pickupLatLng.lat;
+                document.getElementById('pickup_lng').value = pickupLatLng.lng;
+                if (pickupAddress) {
+                    document.getElementById('pickup_address').value = pickupAddress;
+                } else {
+                    fetchAddress(pickupLatLng.lat, pickupLatLng.lng, 'pickup');
+                }
+            }
+
+            // Update drop
+            if (dropLatLng) {
+                if (dropMarker) {
+                    dropMarker.setLatLng([dropLatLng.lat, dropLatLng.lng]);
+                } else {
+                    dropMarker = L.marker([dropLatLng.lat, dropLatLng.lng]).addTo(map).bindPopup('Drop location').openPopup();
+                }
+                document.getElementById('drop_lat').value = dropLatLng.lat;
+                document.getElementById('drop_lng').value = dropLatLng.lng;
+                if (dropAddress) {
+                    document.getElementById('drop_address').value = dropAddress;
+                } else {
+                    fetchAddress(dropLatLng.lat, dropLatLng.lng, 'drop');
+                }
+            }
+
+            // Zoom to fit both markers
+            if (pickupMarker && dropMarker) {
+                const group = new L.featureGroup([pickupMarker, dropMarker]);
+                map.fitBounds(group.getBounds().pad(0.1));
+            }
+        }
+
+        // Add event listener for voice button
+        document.getElementById('voiceBtn').addEventListener('click', handleVoiceInput);
 
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(function(position) {
