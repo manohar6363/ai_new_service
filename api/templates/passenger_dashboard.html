@@ -13,9 +13,17 @@
     <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
     <style>
         #map { height: 400px; width: 100%; }
-        .form-group { margin: 10px 0; }
+        .form-group { margin: 10px 0; position: relative; display: flex; align-items: center; }
+        .form-group input { flex: 1; }
+        .form-group button { margin-left: 5px; padding: 5px 10px; }
         button { padding: 10px 20px; background-color: #007bff; color: white; border: none; cursor: pointer; }
         button:hover { background-color: #0056b3; }
+        .suggestions { position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid #ccc; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); max-height: 200px; overflow-y: auto; z-index: 9999; display: none; }
+        .suggestions div { padding: 8px 10px; cursor: pointer; color: black; }
+        .suggestions div:hover { background: #f0f0f0; }
+        .frequent-locations { position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid #ccc; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); max-height: 200px; overflow-y: auto; z-index: 9998; display: none; }
+        .frequent-locations div { padding: 8px 10px; cursor: pointer; color: black; }
+        .frequent-locations div:hover { background: #f0f0f0; }
     </style>
 </head>
 <body class="passenger-dashboard-page">
@@ -42,13 +50,20 @@
                 <input type="hidden" id="drop_lng" name="drop_lng">
                 <div class="form-group">
                     <label for="pickup_address">Pickup Address:</label>
-                    <input type="text" id="pickup_address" name="pickup_address" readonly placeholder="Click on map for pickup">
+                    <input type="text" id="pickup_address" name="pickup_address" placeholder="Enter pickup address">
+                    <button type="button" id="getLiveLocationBtn" title="Get Live Location">📍</button>
+                    <div class="suggestions" id="pickup_suggestions"></div>
+                    <div class="frequent-locations" id="pickup_frequent" style="display: none;"></div>
                 </div>
                 <div class="form-group">
                     <label for="drop_address">Drop Address:</label>
-                    <input type="text" id="drop_address" name="drop_address" readonly placeholder="Click on map for drop">
+                    <input type="text" id="drop_address" name="drop_address" placeholder="Enter drop address">
+                    <button type="button" id="voiceDropBtn" title="Speak Drop Location">🎙️</button>
+                    <div class="suggestions" id="drop_suggestions"></div>
+                    <div class="frequent-locations" id="drop_frequent" style="display: none;"></div>
                 </div>
-                <button type="button" id="voiceBtn">🎤 Speak</button>
+                <button type="button" id="voiceBtn">🎤 Speak Full Command</button>
+                <button type="button" id="addFrequentLocationBtn">Add Frequent Location</button>
                 <button type="submit">Book Ride</button>
             </form>
             {% if messages %}
@@ -300,7 +315,7 @@
                     pickup = afterPickup;
                 }
                 // If pickup is "my current location" or similar, set to null to use current
-                if (pickup.includes('current') || pickup.includes('here')) {
+                if (pickup.includes('current') || pickup.includes('here') || pickup.includes('my live location') || pickup.includes('my location') || pickup.includes('where I am')) {
                     pickup = null;
                 }
             }
@@ -319,6 +334,10 @@
             }
             if (dropStart !== -1) {
                 drop = lowerTranscript.substring(dropStart + (lowerTranscript[dropStart] === 't' ? 2 : lowerTranscript[dropStart] === 'a' ? 2 : 4)).trim();
+                // If drop is "my current location" or similar, set to null to use current
+                if (drop.includes('current') || drop.includes('here') || drop.includes('my live location') || drop.includes('my location') || drop.includes('where I am')) {
+                    drop = null;
+                }
             }
 
             return { pickup, drop };
@@ -379,6 +398,69 @@
             };
         }
 
+        // Function to handle voice drop input
+        function handleVoiceDrop() {
+            // Stop any ongoing recognition
+            if (window.currentRecognition) {
+                window.currentRecognition.stop();
+            }
+
+            const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+            window.currentRecognition = recognition;
+            recognition.lang = 'en-IN';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            recognition.onresult = function(event) {
+                let transcript = event.results[0][0].transcript;
+                console.log('Drop speech recognized:', transcript);
+
+                // Fuzzy corrections for common voice mistakes
+                transcript = transcript.replace(/airopt/g, 'airport')
+                                       .replace(/aerport/g, 'airport')
+                                       .replace(/aeroport/g, 'airport')
+                                       .replace(/banjara hills/g, 'Banjara Hills')
+                                       .replace(/koti/g, 'Koti'); // Add more as needed
+
+                // Assume the entire transcript is the drop location
+                const dropLocation = transcript.trim();
+
+                if (dropLocation) {
+                    geocodeLocation(dropLocation, function(result) {
+                        if (result) {
+                            document.getElementById('drop_address').value = result.address;
+                            document.getElementById('drop_lat').value = result.lat;
+                            document.getElementById('drop_lng').value = result.lng;
+                            if (dropMarker) {
+                                dropMarker.setLatLng([result.lat, result.lng]);
+                            } else {
+                                dropMarker = L.marker([result.lat, result.lng]).addTo(map).bindPopup('Drop location').openPopup();
+                            }
+                            map.setView([result.lat, result.lng], 15);
+                            speak('Drop location set to ' + result.address);
+                        } else {
+                            alert('Could not find that location. Please try again or select on the map.');
+                            speak('Could not find that location. Please try again or select on the map.');
+                        }
+                    });
+                } else {
+                    speak('No drop location recognized. Please try again.');
+                }
+            };
+
+            recognition.onerror = function(event) {
+                console.error('Speech recognition error:', event.error);
+                speak('Speech recognition error: ' + event.error);
+            };
+
+            recognition.onend = function() {
+                console.log('Speech recognition ended');
+                window.currentRecognition = null;
+            };
+
+            recognition.start();
+        }
+
         // Function to handle voice input
         function handleVoiceInput() {
             // Stop any ongoing recognition
@@ -393,8 +475,15 @@
             recognition.maxAlternatives = 1;
 
             recognition.onresult = function(event) {
-                const transcript = event.results[0][0].transcript;
+                let transcript = event.results[0][0].transcript;
                 console.log('Speech recognized:', transcript);
+
+                // Fuzzy corrections for common voice mistakes
+                transcript = transcript.replace(/airopt/g, 'airport')
+                                       .replace(/aerport/g, 'airport')
+                                       .replace(/aeroport/g, 'airport')
+                                       .replace(/banjara hills/g, 'Banjara Hills')
+                                       .replace(/koti/g, 'Koti'); // Add more as needed
 
                 const locations = parseLocations(transcript);
                 console.log('Parsed locations:', locations);
@@ -404,43 +493,117 @@
                 let pickupAddress = null;
                 let dropAddress = null;
 
-                // If only drop is mentioned, use current location as pickup
-                if (!locations.pickup && locations.drop) {
-                    if (currentMarker) {
-                        pickupLatLng = { lat: currentMarker.getLatLng().lat, lng: currentMarker.getLatLng().lng };
-                        geocodeLocation(locations.drop, function(result) {
-                            if (result) {
-                                dropLatLng = { lat: result.lat, lng: result.lng };
-                                dropAddress = result.address;
-                                updateLocations(pickupLatLng, dropLatLng, null, dropAddress);
-                                handleVoiceConfirmation(document.getElementById('pickup_address').value, dropAddress);
+                // Function to get live location from backend
+                function getLiveLocation(callback) {
+                    fetch('/api/get_passenger_live_location/')
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.lat && data.lng) {
+                                console.log("Using stored live location:", data.lat, data.lng);
+                                callback({ lat: data.lat, lng: data.lng });
                             } else {
-                                speak('Could not find drop location: ' + locations.drop);
+                                callback(null);
                             }
+                        })
+                        .catch(err => {
+                            console.error('Error fetching live location:', err);
+                            callback(null);
                         });
-                    } else {
-                        speak('Unable to fetch your current location. Please enter the pickup point manually.');
-                    }
-                } else if (locations.pickup && locations.drop) {
-                    // Geocode both
-                    geocodeLocation(locations.pickup, function(pickupResult) {
-                        if (pickupResult) {
-                            pickupLatLng = { lat: pickupResult.lat, lng: pickupResult.lng };
-                            pickupAddress = pickupResult.address;
-                            geocodeLocation(locations.drop, function(dropResult) {
-                                if (dropResult) {
-                                    dropLatLng = { lat: dropResult.lat, lng: dropResult.lng };
-                                    dropAddress = dropResult.address;
+                }
+
+                // If only drop is mentioned, use live location as pickup
+                if (!locations.pickup && locations.drop) {
+                    getLiveLocation(function(liveLatLng) {
+                        if (liveLatLng) {
+                            pickupLatLng = liveLatLng;
+                            pickupAddress = 'My Live Location';
+                            geocodeLocation(locations.drop, function(result) {
+                                if (result) {
+                                    dropLatLng = { lat: result.lat, lng: result.lng };
+                                    dropAddress = result.address;
                                     updateLocations(pickupLatLng, dropLatLng, pickupAddress, dropAddress);
                                     handleVoiceConfirmation(pickupAddress, dropAddress);
                                 } else {
-                                    speak('Could not find drop location: ' + locations.drop);
+                                    alert('Could not find that location. Please try again or select on the map.');
+                                    speak('Could not find drop location: ' + locations.drop + '. Please try again or select on the map.');
                                 }
                             });
                         } else {
-                            speak('Could not find pickup location: ' + locations.pickup);
+                            alert('Could not fetch your saved live location. Please update it again.');
+                            speak('Could not fetch your saved live location. Please update it again.');
                         }
                     });
+                } else if (locations.pickup && locations.drop) {
+                    // Handle pickup
+                    if (locations.pickup === null) {
+                        // Use live location for pickup
+                        getLiveLocation(function(liveLatLng) {
+                            if (liveLatLng) {
+                                pickupLatLng = liveLatLng;
+                                pickupAddress = 'My Live Location';
+                                // Handle drop
+                                if (locations.drop === null) {
+                                    // Use live location for drop
+                                    dropLatLng = liveLatLng;
+                                    dropAddress = 'My Live Location';
+                                    updateLocations(pickupLatLng, dropLatLng, pickupAddress, dropAddress);
+                                    handleVoiceConfirmation(pickupAddress, dropAddress);
+                                } else {
+                                    geocodeLocation(locations.drop, function(dropResult) {
+                                        if (dropResult) {
+                                            dropLatLng = { lat: dropResult.lat, lng: dropResult.lng };
+                                            dropAddress = dropResult.address;
+                                            updateLocations(pickupLatLng, dropLatLng, pickupAddress, dropAddress);
+                                            handleVoiceConfirmation(pickupAddress, dropAddress);
+                                        } else {
+                                            speak('Could not find drop location: ' + locations.drop);
+                                        }
+                                    });
+                                }
+                            } else {
+                                alert('Could not fetch your saved live location. Please update it again.');
+                                speak('Could not fetch your saved live location. Please update it again.');
+                            }
+                        });
+                    } else {
+                        // Geocode pickup
+                        geocodeLocation(locations.pickup, function(pickupResult) {
+                            if (pickupResult) {
+                                pickupLatLng = { lat: pickupResult.lat, lng: pickupResult.lng };
+                                pickupAddress = pickupResult.address;
+                                // Handle drop
+                                if (locations.drop === null) {
+                                    // Use live location for drop
+                                    getLiveLocation(function(liveLatLng) {
+                                        if (liveLatLng) {
+                                            dropLatLng = liveLatLng;
+                                            dropAddress = 'My Live Location';
+                                            updateLocations(pickupLatLng, dropLatLng, pickupAddress, dropAddress);
+                                            handleVoiceConfirmation(pickupAddress, dropAddress);
+                                        } else {
+                                            alert('Could not fetch your saved live location. Please update it again.');
+                                            speak('Could not fetch your saved live location. Please update it again.');
+                                        }
+                                    });
+                                } else {
+                                    geocodeLocation(locations.drop, function(dropResult) {
+                                        if (dropResult) {
+                                            dropLatLng = { lat: dropResult.lat, lng: dropResult.lng };
+                                            dropAddress = dropResult.address;
+                                            updateLocations(pickupLatLng, dropLatLng, pickupAddress, dropAddress);
+                                            handleVoiceConfirmation(pickupAddress, dropAddress);
+                                        } else {
+                                            alert('Could not find that location. Please try again or select on the map.');
+                                            speak('Could not find drop location: ' + locations.drop + '. Please try again or select on the map.');
+                                        }
+                                    });
+                                }
+                            } else {
+                                alert('Could not find that location. Please try again or select on the map.');
+                                speak('Could not find pickup location: ' + locations.pickup + '. Please try again or select on the map.');
+                            }
+                        });
+                    }
                 } else {
                     speak('Could not parse pickup and drop locations from speech. Please try again.');
                 }
@@ -500,7 +663,69 @@
             }
         }
 
-        // Add event listener for voice button
+        // Add event listener for Get Live Location button
+        document.getElementById('getLiveLocationBtn').addEventListener('click', function() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function(position) {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    // Reverse geocode to get address
+                    fetchAddress(lat, lng, 'pickup');
+                    // Send to backend
+                    fetch('/update_passenger_location/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            lat: lat,
+                            lng: lng
+                        })
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            // Update map marker
+                            if (pickupMarker) {
+                                pickupMarker.setLatLng([lat, lng]);
+                            } else {
+                                pickupMarker = L.marker([lat, lng]).addTo(map).bindPopup('Pickup location').openPopup();
+                            }
+                            map.setView([lat, lng], 15);
+                            document.getElementById('pickup_lat').value = lat;
+                            document.getElementById('pickup_lng').value = lng;
+                        } else {
+                            alert('Error: ' + data.error);
+                        }
+                    })
+                    .catch(err => {
+                        console.error('Error updating location:', err);
+                        alert('Error updating location');
+                    });
+                }, function() {
+                    alert('Unable to retrieve your location');
+                });
+            } else {
+                alert('Geolocation is not supported by this browser');
+            }
+        });
+
+        // Add event listener for Voice Drop button
+        document.getElementById('voiceDropBtn').addEventListener('click', function() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                alert('Microphone access is not supported in this browser. Please use a modern browser like Chrome.');
+                return;
+            }
+            navigator.mediaDevices.getUserMedia({ audio: true })
+                .then(function(stream) {
+                    handleVoiceDrop();
+                })
+                .catch(function(err) {
+                    alert('Microphone permission denied. Please allow microphone access to use voice features.');
+                });
+        });
+
+        // Add event listener for full voice command button
         document.getElementById('voiceBtn').addEventListener('click', function() {
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                 alert('Microphone access is not supported in this browser. Please use a modern browser like Chrome.');
@@ -513,6 +738,147 @@
                 .catch(function(err) {
                     alert('Microphone permission denied. Please allow microphone access to use voice features.');
                 });
+        });
+
+        // Add event listener for Add Frequent Location button
+        document.getElementById('addFrequentLocationBtn').addEventListener('click', function() {
+            window.location.href = '/add_frequent_location/';
+        });
+
+        // Debounce function for input events
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        // Function to fetch frequent locations
+        function fetchFrequentLocations(type) {
+            fetch('/api/get_frequent_locations/')
+                .then(response => response.json())
+                .then(data => {
+                    const frequentDiv = document.getElementById(`${type}_frequent`);
+                    frequentDiv.innerHTML = '';
+                    if (data.locations && data.locations.length > 0) {
+                        data.locations.forEach(location => {
+                            const div = document.createElement('div');
+                            div.textContent = location.name;
+                            div.addEventListener('click', () => {
+                                document.getElementById(`${type}_address`).value = location.address;
+                                document.getElementById(`${type}_lat`).value = location.lat;
+                                document.getElementById(`${type}_lng`).value = location.lng;
+                                frequentDiv.style.display = 'none';
+                                if (type === 'pickup') {
+                                    if (pickupMarker) {
+                                        pickupMarker.setLatLng([location.lat, location.lng]);
+                                    } else {
+                                        pickupMarker = L.marker([location.lat, location.lng]).addTo(map).bindPopup('Pickup location').openPopup();
+                                    }
+                                } else {
+                                    if (dropMarker) {
+                                        dropMarker.setLatLng([location.lat, location.lng]);
+                                    } else {
+                                        dropMarker = L.marker([location.lat, location.lng]).addTo(map).bindPopup('Drop location').openPopup();
+                                    }
+                                }
+                                map.setView([location.lat, location.lng], 15);
+                            });
+                            frequentDiv.appendChild(div);
+                        });
+                        frequentDiv.style.display = 'block';
+                    }
+                })
+                .catch(err => {
+                    console.error('Frequent locations fetch error:', err);
+                });
+        }
+
+        // Function to fetch address suggestions
+        function fetchSuggestions(query, type) {
+            if (query.length < 3) {
+                document.getElementById(`${type}_suggestions`).style.display = 'none';
+                document.getElementById(`${type}_frequent`).style.display = 'none';
+                return;
+            }
+            // Show frequent locations first
+            fetchFrequentLocations(type);
+
+            fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&addressdetails=1&limit=5`)
+                .then(response => response.json())
+                .then(data => {
+                    const suggestionsDiv = document.getElementById(`${type}_suggestions`);
+                    suggestionsDiv.innerHTML = '';
+                    if (data.length > 0) {
+                        data.forEach(item => {
+                            const div = document.createElement('div');
+                            div.textContent = item.display_name;
+                            div.addEventListener('click', () => {
+                                document.getElementById(`${type}_address`).value = item.display_name;
+                                suggestionsDiv.style.display = 'none';
+                                geocodeLocation(item.display_name, (result) => {
+                                    if (result) {
+                                        document.getElementById(`${type}_lat`).value = result.lat;
+                                        document.getElementById(`${type}_lng`).value = result.lng;
+                                        if (type === 'pickup') {
+                                            if (pickupMarker) {
+                                                pickupMarker.setLatLng([result.lat, result.lng]);
+                                            } else {
+                                                pickupMarker = L.marker([result.lat, result.lng]).addTo(map).bindPopup('Pickup location').openPopup();
+                                            }
+                                        } else {
+                                            if (dropMarker) {
+                                                dropMarker.setLatLng([result.lat, result.lng]);
+                                            } else {
+                                                dropMarker = L.marker([result.lat, result.lng]).addTo(map).bindPopup('Drop location').openPopup();
+                                            }
+                                        }
+                                        map.setView([result.lat, result.lng], 15);
+                                    } else {
+                                        alert('Could not fetch location details');
+                                    }
+                                });
+                            });
+                            suggestionsDiv.appendChild(div);
+                        });
+                        suggestionsDiv.style.display = 'block';
+                    } else {
+                        const div = document.createElement('div');
+                        div.textContent = 'No results found';
+                        suggestionsDiv.appendChild(div);
+                        suggestionsDiv.style.display = 'block';
+                    }
+                })
+                .catch(err => {
+                    console.error('Suggestions fetch error:', err);
+                    const suggestionsDiv = document.getElementById(`${type}_suggestions`);
+                    suggestionsDiv.innerHTML = '<div>No results found</div>';
+                    suggestionsDiv.style.display = 'block';
+                });
+        }
+
+        // Add event listeners for input fields
+        document.getElementById('pickup_address').addEventListener('input', debounce((e) => {
+            fetchSuggestions(e.target.value, 'pickup');
+        }, 700));
+
+        document.getElementById('drop_address').addEventListener('input', debounce((e) => {
+            fetchSuggestions(e.target.value, 'drop');
+        }, 700));
+
+        // Hide suggestions when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.form-group')) {
+                document.getElementById('pickup_suggestions').style.display = 'none';
+                document.getElementById('drop_suggestions').style.display = 'none';
+                document.getElementById('pickup_frequent').style.display = 'none';
+                document.getElementById('drop_frequent').style.display = 'none';
+            }
         });
 
         if (navigator.geolocation) {

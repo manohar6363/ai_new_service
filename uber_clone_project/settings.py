@@ -125,7 +125,4 @@ EMAIL_USE_TLS = True
 EMAIL_HOST_USER = ''  # Replace with your email
 EMAIL_HOST_PASSWORD = ''  # Replace with your app password
 
-# Default primary key field type
-# https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
-
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

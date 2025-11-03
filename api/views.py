@@ -1,13 +1,15 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.http import JsonResponse
-from .models import UserProfile, RideRequest
+from .models import UserProfile, RideRequest, FrequentLocation
 import math
 import logging
 from django.utils import timezone
 from datetime import timedelta
 import random
 from django.core.mail import send_mail
+from django.views.decorators.csrf import csrf_exempt
+import json
 
 def home_view(request):
     return render(request, 'home.html')
@@ -86,6 +88,16 @@ def passenger_dashboard_view(request):
     try:
         user = UserProfile.objects.get(id=user_id, user_type='passenger')
         return render(request, 'passenger_dashboard.html', {'user': user})
+    except UserProfile.DoesNotExist:
+        return redirect('login')
+
+def add_frequent_location_view(request):
+    user_id = request.session.get('user_id')
+    if not user_id:
+        return redirect('login')
+    try:
+        user = UserProfile.objects.get(id=user_id, user_type='passenger')
+        return render(request, 'add_frequent_location.html', {'user': user})
     except UserProfile.DoesNotExist:
         return redirect('login')
 
@@ -332,6 +344,46 @@ def cancel_ride(request, ride_id):
             return JsonResponse({'error': 'Driver not found'}, status=404)
     return JsonResponse({'error': 'Invalid method'}, status=405)
 
+@csrf_exempt
+def update_passenger_location(request):
+    if request.method == 'POST':
+        user_id = request.session.get('user_id')
+        if not user_id:
+            return JsonResponse({'error': 'Not logged in'}, status=401)
+        try:
+            user = UserProfile.objects.get(id=user_id, user_type='passenger')
+            data = json.loads(request.body)
+            lat = data.get('lat')
+            lng = data.get('lng')
+            if lat is None or lng is None:
+                return JsonResponse({'error': 'Latitude and longitude are required'}, status=400)
+            user.current_lat = float(lat)
+            user.current_lng = float(lng)
+            user.save()
+            return JsonResponse({'success': True, 'message': 'Location updated successfully'})
+        except UserProfile.DoesNotExist:
+            return JsonResponse({'error': 'Passenger not found'}, status=404)
+        except json.JSONDecodeError:
+            return JsonResponse({'error': 'Invalid JSON'}, status=400)
+    return JsonResponse({'error': 'Invalid method'}, status=405)
+
+def get_passenger_live_location(request):
+    if request.method == 'GET':
+        user_id = request.session.get('user_id')
+        if not user_id:
+            return JsonResponse({'error': 'Not logged in'}, status=401)
+        try:
+            user = UserProfile.objects.get(id=user_id, user_type='passenger')
+            lat = user.current_lat
+            lng = user.current_lng
+            if lat is not None and lng is not None:
+                return JsonResponse({'lat': lat, 'lng': lng})
+            else:
+                return JsonResponse({'error': 'Live location not found'}, status=404)
+        except UserProfile.DoesNotExist:
+            return JsonResponse({'error': 'Passenger not found'}, status=404)
+    return JsonResponse({'error': 'Invalid method'}, status=405)
+
 def driver_ride_summary_view(request):
     user_id = request.session.get('user_id')
     if not user_id:
@@ -380,3 +432,43 @@ def driver_ride_summary_view(request):
         })
     except UserProfile.DoesNotExist:
         return JsonResponse({'error': 'Driver not found'}, status=404)
+
+@csrf_exempt
+def save_frequent_location(request):
+    if request.method == 'POST':
+        user_id = request.session.get('user_id')
+        if not user_id:
+            return JsonResponse({'error': 'Not logged in'}, status=401)
+        try:
+            user = UserProfile.objects.get(id=user_id, user_type='passenger')
+            data = json.loads(request.body)
+            name = data.get('name')
+            address = data.get('address')
+            lat = data.get('lat')
+            lng = data.get('lng')
+            if not all([name, address, lat, lng]):
+                return JsonResponse({'error': 'All fields are required'}, status=400)
+            FrequentLocation.objects.create(
+                user=user,
+                name=name,
+                address=address,
+                lat=float(lat),
+                lng=float(lng)
+            )
+            return JsonResponse({'success': True, 'message': 'Frequent location saved successfully'})
+        except UserProfile.DoesNotExist:
+            return JsonResponse({'error': 'Passenger not found'}, status=404)
+        except json.JSONDecodeError:
+            return JsonResponse({'error': 'Invalid JSON'}, status=400)
+    return JsonResponse({'error': 'Invalid method'}, status=405)
+
+def get_frequent_locations(request):
+    user_id = request.session.get('user_id')
+    if not user_id:
+        return JsonResponse({'error': 'Not logged in'}, status=401)
+    try:
+        user = UserProfile.objects.get(id=user_id, user_type='passenger')
+        locations = FrequentLocation.objects.filter(user=user).values('id', 'name', 'address', 'lat', 'lng')
+        return JsonResponse({'locations': list(locations)})
+    except UserProfile.DoesNotExist:
+        return JsonResponse({'error': 'Passenger not found'}, status=404)

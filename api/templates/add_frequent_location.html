@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Frequent Location - AI Powered Car Services</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'styles.css' %}">
+    <style>
+        .form-group { margin: 15px 0; }
+        label { display: block; margin-bottom: 5px; }
+        input[type="text"] { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+        button { padding: 10px 20px; background-color: #007bff; color: white; border: none; cursor: pointer; border-radius: 4px; }
+        button:hover { background-color: #0056b3; }
+        .back-link { margin-top: 20px; }
+        .back-link a { color: #007bff; text-decoration: none; }
+    </style>
+</head>
+<body class="passenger-dashboard-page">
+    <div class="ai-car"></div>
+    <header class="navbar">
+        <div class="container">
+            <h1 class="navbar-title">AI Powered Car Services 🚗</h1>
+            <nav>
+                <a href="/logout/">Logout</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="hero">
+        <div class="container">
+            <h2>Add Frequent Location</h2>
+            <form id="frequentLocationForm">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="locationName">Location Name (e.g., Home, Office):</label>
+                    <input type="text" id="locationName" name="locationName" placeholder="Enter name" required>
+                </div>
+                <div class="form-group">
+                    <label for="locationAddress">Address:</label>
+                    <input type="text" id="locationAddress" name="locationAddress" placeholder="Enter address" readonly required>
+                </div>
+                <button type="button" id="useLiveLocationBtn">Use Live Location</button>
+                <button type="button" id="saveLocationBtn">Save Location</button>
+            </form>
+            <div class="back-link">
+                <a href="/passenger_dashboard/">← Back to Dashboard</a>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        document.getElementById('useLiveLocationBtn').addEventListener('click', function() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function(position) {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    // Reverse geocode to get address
+                    fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.display_name) {
+                                document.getElementById('locationAddress').value = data.display_name;
+                                // Store lat/lng for saving
+                                document.getElementById('locationAddress').setAttribute('data-lat', lat);
+                                document.getElementById('locationAddress').setAttribute('data-lng', lng);
+                            } else {
+                                alert('Could not get address for this location.');
+                            }
+                        })
+                        .catch(err => {
+                            console.error('Reverse geocoding error:', err);
+                            alert('Error getting address.');
+                        });
+                }, function() {
+                    alert('Unable to retrieve your location');
+                });
+            } else {
+                alert('Geolocation is not supported by this browser');
+            }
+        });
+
+        document.getElementById('saveLocationBtn').addEventListener('click', function() {
+            const name = document.getElementById('locationName').value.trim();
+            const address = document.getElementById('locationAddress').value.trim();
+            const lat = document.getElementById('locationAddress').getAttribute('data-lat');
+            const lng = document.getElementById('locationAddress').getAttribute('data-lng');
+
+            if (!name || !address || !lat || !lng) {
+                alert('Please fill all fields and use live location.');
+                return;
+            }
+
+            fetch('/api/save_frequent_location/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                },
+                body: JSON.stringify({
+                    name: name,
+                    address: address,
+                    lat: lat,
+                    lng: lng
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Frequent location saved successfully!');
+                    window.location.href = '/passenger_dashboard/';
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(err => {
+                console.error('Save error:', err);
+                alert('Error saving location.');
+            });
+        });
+    </script>
+</body>
+</html>
